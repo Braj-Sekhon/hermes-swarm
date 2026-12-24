@@ -65,7 +65,7 @@ def get_host_url(ctx: SetupContext) -> str:
 
 
 @plugin.tool
-def list_peers(ctx: ToolCall) -> dict:
+def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {
         "peers": [
@@ -114,7 +114,7 @@ def setup(ctx: SetupContext):
             host_server.stop()
 
     if is_host(ctx):
-        host_server = PeerServer(peers, get_port(ctx))
+        host_server = PeerServer(peers=peers, port=get_port(ctx), services=ctx.services)
         host_server.start()
 
     ctx.on_cleanup(cleanup)
