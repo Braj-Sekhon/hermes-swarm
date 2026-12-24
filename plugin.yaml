@@ -1,3 +1,23 @@
 name: hermes-swarm
 version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
+
+config_schema:
+  host:
+    type: bool
+    default: false
+    description: Run this node as the central swarm host
+  host_ip:
+    type: string
+    default: "10.100.0.1"
+    description: IP address of the swarm host node
+  port:
+    type: number
+    default: 9957
+    description: Port used for swarm peer discovery
+  node_name:
+    type: string
+    description: Custom name for this node (defaults to hostname)
+  ip:
+    type: string
+    description: Override advertised IP (auto-detected if blank)
