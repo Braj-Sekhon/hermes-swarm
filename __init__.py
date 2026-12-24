@@ -18,8 +18,17 @@ def is_host(ctx: SetupContext) -> bool:
     return bool(ctx.services.settings.get("host", False))
 
 
-def get_node_name(ctx: SetupContext) -> str:
+def get_name(ctx: SetupContext) -> str:
     return str(ctx.services.settings.get("node_name") or socket.gethostname())
+
+
+def get_ip(ctx: SetupContext) -> str:
+    val = ctx.services.settings.get("ip")
+    if val:
+        return str(val)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((get_host_ip(ctx), get_port(ctx)))
+        return str(s.getsockname()[0])
 
 
 def get_port(ctx: SetupContext) -> int:
@@ -30,7 +39,7 @@ def get_host_ip(ctx: SetupContext) -> str:
     return str(ctx.services.settings.get("host_ip", DEFAULT_HOST_IP))
 
 
-def get_central_url(ctx: SetupContext) -> str:
+def get_host_url(ctx: SetupContext) -> str:
     return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
 
 
@@ -40,7 +49,7 @@ def get_central_url(ctx: SetupContext) -> str:
 def pull_table(ctx: SetupContext) -> None:
     if is_host(ctx):
         return
-    url = f"{get_central_url(ctx)}/peers"
+    url = f"{get_host_url(ctx)}/peers"
     try:
         res = urllib.request.urlopen(url, timeout=5.0)
         data = json.loads(res.read().decode("utf-8"))
@@ -78,6 +87,11 @@ def setup(ctx: SetupContext):
 def heartbeat(ctx: SetupContext):
     if is_host(ctx):
         return
+    url = f"{get_host_url(ctx)}/heartbeat"
+    urllib.request.urlopen(
+        url,
+        PeerEntry(name=get_name(ctx), ip=get_ip(ctx), port=get_port(ctx), last_seen=0),
+    )
     print("[hermes-swarm] heartbeat sent")
 
 
