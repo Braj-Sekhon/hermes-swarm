@@ -3,7 +3,7 @@
 Hermes plugin to connect independent hermes nodes as one network, allowing for cross-client communication and remote tool execution
 
 > [!WARNING]
-> Currently in progress
+> ONLY RUN THIS ON A TRUSTED NETWORK; THERE IS NO AUTHENTICATION AND ANY CONNECTED HERMES INSTANCE CAN EXECUTE ARBITRARY COMMANDS ON CONNECTED NODES
 
 ## Why
 
@@ -28,8 +28,26 @@ This just lets everything kind of act like it was on a LAN, the only drawback be
 
 ## How It Works
 
+- Startup: Every node starts a HTTP server on 0.0.0.0:<port> (default 9957).
+- Registration & Heartbeats: Non-host nodes POST their name, ip, and port to <host_url>/heartbeat immediately and every 15s in a background thread. The host stores entries in a table with a <ttl>s TTL (default 45).
+- Peer Sync: Non-host nodes GET <host_url>/peers to refresh their local PeerTable.
+- Remote Execution: Calling execute_remote_tool(peer_name, tool_name, args) looks up the peer and sends POST http://<peer.ip>:<peer.port>/execute.
+
 ## Setup
+
+To set this up from this repo, download/clone it into `~/.hermes/plugins/hermes-swarm/` (or `$HERMES_HOME/plugins/hermes-swarm/`) on every machine, then enable it with `hermes plugins enable hermes-swarm` (or add `hermes-swarm` under `plugins.enabled` in `~/.hermes/config.yaml`) and restart Hermes.
+
+1. On the central host node: set `host=true` in the plugin settings and configure `host_ip`, `port`, `node_name`, and `ip` as needed.
+2. On each client node: leave `host=false` and set `host_ip` and `port` to reach the central host over your shared network.
+
+```
+hermes plugins enable hermes-swarm
+```
 
 DEFAULT VALUES:
 
-- Swarm port is on 9957
+- host=false
+- host_ip=10.100.0.1
+- port=9957
+- node_name="" (calls socket.gethostname() if empty)
+- ip="" (auto-detected, but can override)
