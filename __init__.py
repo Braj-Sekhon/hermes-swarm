@@ -11,7 +11,7 @@ from hermes_sdk import Plugin, SetupContext, ToolCall
 from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 from .remote_tools import execute_tool
-from .server import PeerServer
+from .server import PeerServer, is_gateway
 
 plugin = Plugin()
 
@@ -183,7 +183,11 @@ def heartbeat(ctx: SetupContext) -> None:
 
 
 # Remove this client from the central registry
+#
+# Does nothing if not running as gateway
 def deregister(ctx: SetupContext) -> None:
+    if not is_gateway(ctx):
+        return
     url = f"{get_host_url(ctx)}/deregister"
     payload = {"name": get_name(ctx)}
     req = urllib.request.Request(
