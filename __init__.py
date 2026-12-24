@@ -1,4 +1,7 @@
+import json
 import socket
+import time
+import urllib.request
 
 from hermes_sdk import Plugin, SetupContext
 
@@ -27,9 +30,31 @@ def get_host_ip(ctx: SetupContext) -> str:
     return str(ctx.services.settings.get("host_ip", DEFAULT_HOST_IP))
 
 
+def get_central_url(ctx: SetupContext) -> str:
+    return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
+
+
 # Updates the current peer table with the one from the central node
-def pull_table(ctx: SetupContext):
-    pass
+#
+# Does nothing if host
+def pull_table(ctx: SetupContext) -> None:
+    if is_host(ctx):
+        return
+    url = f"{get_central_url(ctx)}/peers"
+    try:
+        res = urllib.request.urlopen(url, timeout=5.0)
+        data = json.loads(res.read().decode("utf-8"))
+        new_peers = {}
+        for p in data["peers"]:
+            new_peers[p["name"]] = PeerEntry(
+                name=p["name"],
+                ip=p["ip"],
+                port=p["port"],
+                last_seen=p["last_seen"],
+            )
+        peers.peers = new_peers
+    except Exception as exc:
+        print(f"[hermes-swarm] pull failed: {exc}")
 
 
 @plugin.setup
