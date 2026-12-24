@@ -29,4 +29,4 @@ class PeerTable:
         self.peers[peer.name] = peer
 
     def remove(self, name: str):
-        _ = self.peers.pop(name)
+        _ = self.peers.pop(name, None)
