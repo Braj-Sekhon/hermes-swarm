@@ -1,6 +1,5 @@
 import json
 import socket
-import time
 import urllib.request
 
 from hermes_sdk import Plugin, SetupContext
@@ -13,7 +12,6 @@ DEFAULT_PORT = 9957
 DEFAULT_HOST_IP = "10.100.0.1"
 
 peers: PeerTable = PeerTable()
-host_server: PeerServer = PeerServer()
 
 
 def is_host(ctx: SetupContext) -> bool:
@@ -70,6 +68,7 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
+    host_server: PeerServer = PeerServer(port=get_port(ctx), peers=peers)
     print("[hermes-swarm] started automatically")
 
     # Do first time setup of selecting host or node mode and the host's ip address
@@ -78,9 +77,16 @@ def setup(ctx: SetupContext):
     def cleanup():
         print("[hermes-swarm] shutting down")
         deregister(ctx)
+        if is_host(ctx):
+            host_server.stop()
+
+    if is_host(ctx):
+        host_server.start()
 
     ctx.on_cleanup(cleanup)
     heartbeat(ctx)  # Immediately register with the central node
+
+    # Setup loop of pulling here if not host and heartbeat sending
 
 
 # Also acts as a register for the first time; call this everytime you want to register or send a heartbeat to the central node
