@@ -6,12 +6,14 @@ import urllib.request
 from hermes_sdk import Plugin, SetupContext
 
 from .registry import PeerEntry, PeerTable
+from .server import PeerServer
 
 plugin = Plugin()
 DEFAULT_PORT = 9957
 DEFAULT_HOST_IP = "10.100.0.1"
 
 peers: PeerTable = PeerTable()
+host_server: PeerServer = PeerServer()
 
 
 def is_host(ctx: SetupContext) -> bool:
@@ -46,7 +48,7 @@ def get_host_url(ctx: SetupContext) -> str:
 # Updates the current peer table with the one from the central node
 #
 # Does nothing if host
-def pull_table(ctx: SetupContext) -> None:
+def pull_peers(ctx: SetupContext) -> None:
     if is_host(ctx):
         return
     url = f"{get_host_url(ctx)}/peers"
