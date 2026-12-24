@@ -109,6 +109,19 @@ def heartbeat(ctx: SetupContext) -> None:
 # Remove this client from the central registry
 #
 # Does nothing if host
-def deregister(ctx: SetupContext):
+def deregister(ctx: SetupContext) -> None:
     if is_host(ctx):
         return
+    url = f"{get_host_url(ctx)}/deregister"
+    payload = {"name": get_name(ctx)}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0):
+            print("[hermes-swarm] deregistered")
+    except Exception as exc:
+        print(f"[hermes-swarm] deregister failed: {exc}")
