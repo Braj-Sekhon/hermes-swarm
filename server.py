@@ -17,7 +17,7 @@ def is_gateway(ctx: SetupContext) -> bool:
     return (
         getattr(ctx.services, "process_role", None) == "gateway"
         or os.environ.get("_HERMES_GATEWAY") == "1"
-        or "gateway" in sys.argv
+        or ("gateway" in sys.argv and "run" in sys.argv)
     )
 
 
