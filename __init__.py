@@ -138,6 +138,7 @@ def setup(ctx: SetupContext):
     swarm_log(ctx, f"port = {get_port(ctx)}")
     swarm_log(ctx, f"this node's ip = {get_ip(ctx)}")
     swarm_log(ctx, f"this node's name = {get_name(ctx)}")
+    swarm_log(ctx, f"process_role = {ctx.services.process_role!r}")
 
     server = PeerServer(peers=peers, port=get_port(ctx), ctx=ctx)
     server.start()
