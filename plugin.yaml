@@ -1,0 +1,3 @@
+name: hermes-swarm
+version: 0.1.0
+description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
