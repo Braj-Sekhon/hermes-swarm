@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,6 +11,14 @@ from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 
 BLOCKED_TOOLS = {"execute_remote_tool"}
+
+
+def is_gateway(ctx: SetupContext) -> bool:
+    return (
+        getattr(ctx.services, "process_role", None) == "gateway"
+        or os.environ.get("_HERMES_GATEWAY") == "1"
+        or "gateway" in sys.argv
+    )
 
 
 class PeerServer:
@@ -27,7 +37,7 @@ class PeerServer:
         self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
         peer_server = self
 
-        if self.ctx.services.process_role != "gateway":
+        if not is_gateway(self.ctx):
             swarm_log(self.ctx, "not the gateway process; server not started")
             return
 
