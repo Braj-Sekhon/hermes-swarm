@@ -110,7 +110,10 @@ def pull_peers(ctx: SetupContext) -> None:
 @plugin.setup
 def setup(ctx: SetupContext):
     print(
-        f"[hermes-swarm] started (host={is_host(ctx)}, settings={dict(ctx.services.settings)})"
+        f"[hermes-swarm] started (host={is_host(ctx)}, "
+        f"raw_host={ctx.services.settings.get('host')!r}, "
+        f"host_ip={ctx.services.settings.get('host_ip')!r}, "
+        f"port={ctx.services.settings.get('port')!r})"
     )
     stop_event = threading.Event()
 
