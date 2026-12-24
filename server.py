@@ -2,7 +2,6 @@ import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
 
 from .registry import PeerEntry, PeerTable
 from .remote_tools import execute_tool
@@ -15,11 +14,9 @@ class PeerServer:
         self,
         peers: PeerTable,
         port: int,
-        services: Any = None,
     ):
         self.port: int = port
         self.peers: PeerTable = peers
-        self.services: Any = services
         self.server: ThreadingHTTPServer | None = None
 
     def start(self):
@@ -62,18 +59,24 @@ class PeerServer:
             data = json.loads(req.rfile.read(length).decode("utf-8"))
             tool_name = data["tool"]
             args = data.get("args") or {}
-            if self.services is None:
-                result = {"ok": False, "error": "services not configured"}
-            elif tool_name in BLOCKED_TOOLS:
+            if isinstance(args, str):
+                args = json.loads(args) if args else {}
+
+            if tool_name in BLOCKED_TOOLS:
                 result = {
                     "ok": False,
                     "error": f"'{tool_name}' cannot be called remotely",
                 }
             else:
-                result = {
-                    "ok": True,
-                    "result": self.services.tools.call(tool_name, args),
-                }
+                from tools.registry import registry
+
+                out = registry.dispatch(tool_name, args)
+                if isinstance(out, str) and out.lstrip()[:1] in "{[":
+                    try:
+                        out = json.loads(out)
+                    except Exception:
+                        pass
+                result = {"ok": True, "result": out}
         except Exception as exc:
             result = {"ok": False, "error": str(exc)}
 

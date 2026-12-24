@@ -102,7 +102,7 @@ def setup(ctx: SetupContext):
     print("[hermes-swarm] started automatically")
     stop_event = threading.Event()
 
-    server = PeerServer(peers=peers, port=get_port(ctx), services=ctx.services)
+    server = PeerServer(peers=peers, port=get_port(ctx))
     server.start()
 
     def cleanup():
