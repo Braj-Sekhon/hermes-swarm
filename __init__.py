@@ -36,7 +36,17 @@ peers: PeerTable = PeerTable()
 
 
 def is_host(ctx: SetupContext) -> bool:
-    return bool(ctx.services.settings.get("host", False))
+    s = ctx.services.settings
+    # Handle either pre-scoped settings or the full config dict
+    val = s.get("host")
+    if val is None:
+        val = (
+            s.get("plugins", {})
+            .get("settings", {})
+            .get("hermes-swarm", {})
+            .get("host", False)
+        )
+    return bool(val)
 
 
 def get_name(ctx: SetupContext) -> str:
@@ -99,7 +109,9 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
-    print("[hermes-swarm] started automatically")
+    print(
+        f"[hermes-swarm] started (host={is_host(ctx)}, settings={dict(ctx.services.settings)})"
+    )
     stop_event = threading.Event()
 
     server = PeerServer(peers=peers, port=get_port(ctx))
@@ -108,16 +120,17 @@ def setup(ctx: SetupContext):
     def cleanup():
         print("[hermes-swarm] shutting down")
         stop_event.set()
-        deregister(ctx)
+        if not is_host(ctx):
+            deregister(ctx)
         server.stop()
 
     ctx.on_cleanup(cleanup)
 
     if not is_host(ctx):
-        heartbeat(ctx)
-        pull_peers(ctx)
 
         def sync_loop():
+            heartbeat(ctx)
+            pull_peers(ctx)
             while not stop_event.wait(15.0):
                 heartbeat(ctx)
                 pull_peers(ctx)
