@@ -16,7 +16,9 @@ plugin = Plugin()
 
 
 def auto_update(ctx: SetupContext) -> None:
-    if not ctx.services.settings.get("auto_update", True):
+    auto_update_enabled = ctx.services.settings.get("auto_update", True)
+    print(f"[hermes-swarm] auto_updated enabled: {auto_update_enabled}")
+    if not auto_update_enabled:
         return
     plugin_dir = os.path.dirname(os.path.abspath(__file__))
     try:
@@ -26,6 +28,7 @@ def auto_update(ctx: SetupContext) -> None:
             text=True,
             timeout=30,
         )
+        print("[hermes-swarm] auto-updated")
     except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
         print(f"[hermes-swarm] auto-update skipped: {exc}")
         return
