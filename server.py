@@ -5,7 +5,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from .registry import PeerEntry, PeerTable
-from .remote_tools import run_local_tool
+from .remote_tools import execute_tool
+
+BLOCKED_TOOLS = {"execute_remote_tool"}
 
 
 class PeerServer:
