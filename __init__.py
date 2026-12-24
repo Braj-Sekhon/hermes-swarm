@@ -2,13 +2,33 @@ import json
 import socket
 import threading
 import urllib.request
+from typing import Any
 
 from hermes_sdk import Plugin, SetupContext, ToolCall
 
 from .registry import PeerEntry, PeerTable
+from .remote_tools import execute_tool
 from .server import PeerServer
 
 plugin = Plugin()
+
+
+@plugin.tool
+def execute_remote_tool(
+    peer_name: str,
+    tool_name: str,
+    args: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Execute a tool on another Hermes node in the swarm."""
+    peer = peers.peers.get(peer_name)
+    if peer is None:
+        return {
+            "ok": False,
+            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.peers.keys())}",
+        }
+    return execute_tool(peer, tool_name, args)
+
+
 DEFAULT_PORT = 9957
 DEFAULT_HOST_IP = "10.100.0.1"
 
