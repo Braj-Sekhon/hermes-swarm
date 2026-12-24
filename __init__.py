@@ -36,17 +36,7 @@ peers: PeerTable = PeerTable()
 
 
 def is_host(ctx: SetupContext) -> bool:
-    s = ctx.services.settings
-    # Handle either pre-scoped settings or the full config dict
-    val = s.get("host")
-    if val is None:
-        val = (
-            s.get("plugins", {})
-            .get("settings", {})
-            .get("hermes-swarm", {})
-            .get("host", False)
-        )
-    return bool(val)
+    return bool(ctx.services.settings.get("host", False))
 
 
 def get_name(ctx: SetupContext) -> str:
@@ -109,12 +99,6 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
-    print(
-        f"[hermes-swarm] started (host={is_host(ctx)}, "
-        f"raw_host={ctx.services.settings.get('host')!r}, "
-        f"host_ip={ctx.services.settings.get('host_ip')!r}, "
-        f"port={ctx.services.settings.get('port')!r})"
-    )
     stop_event = threading.Event()
 
     server = PeerServer(peers=peers, port=get_port(ctx))
