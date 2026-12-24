@@ -27,6 +27,10 @@ class PeerServer:
         self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
         peer_server = self
 
+        if self.ctx.services.process_role != "gateway":
+            swarm_log(self.ctx, "not the gateway process; server not started")
+            return
+
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format, *args):
                 swarm_log_annoying(peer_server.ctx, format % args)
