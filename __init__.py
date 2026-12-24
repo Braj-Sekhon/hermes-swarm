@@ -1,5 +1,6 @@
 import json
 import socket
+import threading
 import urllib.request
 
 from hermes_sdk import Plugin, SetupContext
@@ -68,8 +69,9 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
-    host_server: PeerServer = PeerServer(port=get_port(ctx), peers=peers)
+    host_server: PeerServer | None = None
     print("[hermes-swarm] started automatically")
+    stop_event = threading.Event()
 
     # Do first time setup of selecting host or node mode and the host's ip address
     # What port is this swarm being served on
@@ -77,16 +79,26 @@ def setup(ctx: SetupContext):
     def cleanup():
         print("[hermes-swarm] shutting down")
         deregister(ctx)
-        if is_host(ctx):
+        stop_event.set()
+        if is_host(ctx) and isinstance(host_server, PeerServer):
             host_server.stop()
 
     if is_host(ctx):
+        host_server = PeerServer(peers, get_port(ctx))
         host_server.start()
 
     ctx.on_cleanup(cleanup)
-    heartbeat(ctx)  # Immediately register with the central node
 
-    # Setup loop of pulling here if not host and heartbeat sending
+    if not is_host(ctx):
+        heartbeat(ctx)
+        pull_peers(ctx)
+
+        def sync_loop():
+            while not stop_event.wait(15.0):
+                heartbeat(ctx)
+                pull_peers(ctx)
+
+        threading.Thread(target=sync_loop, daemon=True).start()
 
 
 # Also acts as a register for the first time; call this everytime you want to register or send a heartbeat to the central node
