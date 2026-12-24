@@ -48,17 +48,17 @@ USEFUL COMMANDS:
 
 ```
 # Central host node
-hermes config set --force plugins.entries.hermes-swarm.host true
-hermes config set --force plugins.entries.hermes-swarm.host_ip 10.100.0.1
-hermes config set --force plugins.entries.hermes-swarm.port 9957
-hermes config set --force plugins.entries.hermes-swarm.ip 10.100.0.1
+hermes config set --force plugins.entries.hermes-swarm.settings.host true
+hermes config set --force plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
+hermes config set --force plugins.entries.hermes-swarm.settings.port 9957
+hermes config set --force plugins.entries.hermes-swarm.settings.ip 10.100.0.1
 
 # Client node
-hermes config set --force plugins.entries.hermes-swarm.host false
-hermes config set --force plugins.entries.hermes-swarm.host_ip 10.100.0.1
-hermes config set --force plugins.entries.hermes-swarm.port 9957
-hermes config set --force plugins.entries.hermes-swarm.node_name ""
-hermes config set --force plugins.entries.hermes-swarm.ip ""
+hermes config set --force plugins.entries.hermes-swarm.settings.host false
+hermes config set --force plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
+hermes config set --force plugins.entries.hermes-swarm.settings.port 9957
+hermes config set --force plugins.entries.hermes-swarm.settings.node_name ""
+hermes config set --force plugins.entries.hermes-swarm.settings.ip ""
 ```
 
 DEFAULT VALUES:
