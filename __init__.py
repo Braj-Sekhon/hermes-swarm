@@ -100,6 +100,12 @@ def pull_peers(ctx: SetupContext) -> None:
 @plugin.setup
 def setup(ctx: SetupContext):
     stop_event = threading.Event()
+    print("[hermes-swarm] starting up")
+    print(f"[hermes-swarm] host = {is_host(ctx)}")
+    print(f"[hermes-swarm] host_ip = {get_host_ip(ctx)}")
+    print(f"[hermes-swarm] port = {get_port(ctx)}")
+    print(f"[hermes-swarm] this node's ip = {get_ip(ctx)}")
+    print(f"[hermes-swarm] this node's name = {get_name(ctx)}")
 
     server = PeerServer(peers=peers, port=get_port(ctx))
     server.start()
