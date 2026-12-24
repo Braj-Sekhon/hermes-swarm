@@ -14,21 +14,19 @@ class PeerServer:
         peers: PeerTable,
         port: int,
         services: Any = None,
-        is_host: bool = True,
     ):
         self.port: int = port
         self.peers: PeerTable = peers
         self.services: Any = services
-        self.is_host: bool = is_host
         self.server: ThreadingHTTPServer | None = None
 
     def start(self):
-        self.stop()
+        self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
         peer_server = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                if peer_server.is_host and self.path == "/peers":
+                if self.path == "/peers":
                     peer_server.peers_received(self)
                 else:
                     self.send_response(404)
@@ -37,9 +35,9 @@ class PeerServer:
             def do_POST(self):
                 if self.path == "/execute":
                     peer_server.execute_received(self)
-                elif peer_server.is_host and self.path == "/heartbeat":
+                elif self.path == "/heartbeat":
                     peer_server.heartbeat_received(self)
-                elif peer_server.is_host and self.path == "/deregister":
+                elif self.path == "/deregister":
                     peer_server.deregister_received(self)
                 else:
                     self.send_response(404)
@@ -61,14 +59,21 @@ class PeerServer:
         try:
             data = json.loads(req.rfile.read(length).decode("utf-8"))
             tool_name = data["tool"]
-            args = data.get("args")
-        except Exception as exc:
-            result = {"ok": False, "error": f"Invalid request: {exc}"}
-        else:
+            args = data.get("args") or {}
             if self.services is None:
                 result = {"ok": False, "error": "services not configured"}
+            elif tool_name in BLOCKED_TOOLS:
+                result = {
+                    "ok": False,
+                    "error": f"'{tool_name}' cannot be called remotely",
+                }
             else:
-                result = run_local_tool(self.services, tool_name, args)
+                result = {
+                    "ok": True,
+                    "result": self.services.tools.call(tool_name, args),
+                }
+        except Exception as exc:
+            result = {"ok": False, "error": str(exc)}
 
         body = json.dumps(result, default=str).encode("utf-8")
         req.send_response(200)

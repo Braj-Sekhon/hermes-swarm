@@ -99,23 +99,17 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
-    host_server: PeerServer | None = None
     print("[hermes-swarm] started automatically")
     stop_event = threading.Event()
 
-    # Do first time setup of selecting host or node mode and the host's ip address
-    # What port is this swarm being served on
-    # What is the name of this host
+    server = PeerServer(peers=peers, port=get_port(ctx), services=ctx.services)
+    server.start()
+
     def cleanup():
         print("[hermes-swarm] shutting down")
         stop_event.set()
         deregister(ctx)
-        if is_host(ctx) and isinstance(host_server, PeerServer):
-            host_server.stop()
-
-    if is_host(ctx):
-        host_server = PeerServer(peers=peers, port=get_port(ctx), services=ctx.services)
-        host_server.start()
+        server.stop()
 
     ctx.on_cleanup(cleanup)
 
