@@ -36,6 +36,7 @@ class PeerServer:
     def start(self):
         self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
         peer_server = self
+        swarm_log(self.ctx, f"is gateway: {is_gateway(self.ctx)}")
 
         if not is_gateway(self.ctx):
             swarm_log(self.ctx, "not the gateway process; server not started")
