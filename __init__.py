@@ -1,5 +1,7 @@
 import json
+import os
 import socket
+import subprocess
 import threading
 import urllib.request
 from typing import Any
@@ -11,6 +13,31 @@ from .remote_tools import execute_tool
 from .server import PeerServer
 
 plugin = Plugin()
+
+
+def auto_update(ctx: SetupContext) -> None:
+    if not ctx.services.settings.get("auto_update", True):
+        return
+    plugin_dir = os.path.dirname(os.path.abspath(__file__))
+    try:
+        result = subprocess.run(
+            ["git", "-C", plugin_dir, "pull", "--ff-only"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        print(f"[hermes-swarm] auto-update skipped: {exc}")
+        return
+
+    if result.returncode != 0:
+        print(f"[hermes-swarm] auto-update failed: {result.stderr.strip()}")
+        return
+
+    out = result.stdout.strip()
+    if out and "Already up to date" not in out:
+        print(f"[hermes-swarm] updated:\n{out}")
+        print("[hermes-swarm] restart hermes to apply the new version")
 
 
 @plugin.tool
@@ -99,6 +126,7 @@ def pull_peers(ctx: SetupContext) -> None:
 
 @plugin.setup
 def setup(ctx: SetupContext):
+    auto_update(ctx)
     stop_event = threading.Event()
     print("[hermes-swarm] starting up")
     print(f"[hermes-swarm] host = {is_host(ctx)}")
@@ -113,30 +141,23 @@ def setup(ctx: SetupContext):
     def cleanup():
         print("[hermes-swarm] shutting down")
         stop_event.set()
-        if not is_host(ctx):
-            deregister(ctx)
+        deregister(ctx)
         server.stop()
 
     ctx.on_cleanup(cleanup)
 
-    if not is_host(ctx):
-
-        def sync_loop():
+    def sync_loop():
+        heartbeat(ctx)
+        pull_peers(ctx)
+        while not stop_event.wait(15.0):
             heartbeat(ctx)
             pull_peers(ctx)
-            while not stop_event.wait(15.0):
-                heartbeat(ctx)
-                pull_peers(ctx)
 
-        threading.Thread(target=sync_loop, daemon=True).start()
+    threading.Thread(target=sync_loop, daemon=True).start()
 
 
 # Also acts as a register for the first time; call this everytime you want to register or send a heartbeat to the central node
-#
-# Does nothing if host
 def heartbeat(ctx: SetupContext) -> None:
-    if is_host(ctx):
-        return
     url = f"{get_host_url(ctx)}/heartbeat"
     payload = {
         "name": get_name(ctx),
@@ -157,11 +178,7 @@ def heartbeat(ctx: SetupContext) -> None:
 
 
 # Remove this client from the central registry
-#
-# Does nothing if host
 def deregister(ctx: SetupContext) -> None:
-    if is_host(ctx):
-        return
     url = f"{get_host_url(ctx)}/deregister"
     payload = {"name": get_name(ctx)}
     req = urllib.request.Request(

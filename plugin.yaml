@@ -3,6 +3,10 @@ version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
 
 config_schema:
+  auto_update:
+    type: bool
+    default: true
+    description: If true, updates hermes-swarm every time it's ran
   host:
     type: bool
     default: false
