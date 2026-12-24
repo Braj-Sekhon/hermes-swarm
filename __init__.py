@@ -8,6 +8,7 @@ from typing import Any
 
 from hermes_sdk import Plugin, SetupContext, ToolCall
 
+from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 from .remote_tools import execute_tool
 from .server import PeerServer
@@ -17,7 +18,7 @@ plugin = Plugin()
 
 def auto_update(ctx: SetupContext) -> None:
     auto_update_enabled = ctx.services.settings.get("auto_update", True)
-    print(f"[hermes-swarm] auto_updated enabled: {auto_update_enabled}")
+    swarm_log(ctx, f"auto_updated enabled: {auto_update_enabled}")
     if not auto_update_enabled:
         return
     plugin_dir = os.path.dirname(os.path.abspath(__file__))
@@ -28,19 +29,19 @@ def auto_update(ctx: SetupContext) -> None:
             text=True,
             timeout=30,
         )
-        print("[hermes-swarm] auto-updated")
+        swarm_log(ctx, "auto_updated")
     except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
-        print(f"[hermes-swarm] auto-update skipped: {exc}")
+        swarm_log(ctx, f"auto-update skipped: {exc}")
         return
 
     if result.returncode != 0:
-        print(f"[hermes-swarm] auto-update failed: {result.stderr.strip()}")
+        swarm_log(ctx, f"auto-update failed: {result.stderr.strip()}")
         return
 
     out = result.stdout.strip()
     if out and "Already up to date" not in out:
-        print(f"[hermes-swarm] updated:\n{out}")
-        print("[hermes-swarm] restart hermes to apply the new version")
+        swarm_log(ctx, f"updated:\n{out}")
+        swarm_log(ctx, "restart hermes to apply the new version")
 
 
 @plugin.tool
@@ -124,25 +125,25 @@ def pull_peers(ctx: SetupContext) -> None:
             )
         peers.peers = new_peers
     except Exception as exc:
-        print(f"[hermes-swarm] pull failed: {exc}")
+        swarm_log(ctx, f"pull failed: {exc}")
 
 
 @plugin.setup
 def setup(ctx: SetupContext):
     auto_update(ctx)
     stop_event = threading.Event()
-    print("[hermes-swarm] starting up")
-    print(f"[hermes-swarm] host = {is_host(ctx)}")
-    print(f"[hermes-swarm] host_ip = {get_host_ip(ctx)}")
-    print(f"[hermes-swarm] port = {get_port(ctx)}")
-    print(f"[hermes-swarm] this node's ip = {get_ip(ctx)}")
-    print(f"[hermes-swarm] this node's name = {get_name(ctx)}")
+    swarm_log(ctx, "starting up")
+    swarm_log(ctx, f"host = {is_host(ctx)}")
+    swarm_log(ctx, f"host_ip = {get_host_ip(ctx)}")
+    swarm_log(ctx, f"port = {get_port(ctx)}")
+    swarm_log(ctx, f"this node's ip = {get_ip(ctx)}")
+    swarm_log(ctx, f"this node's name = {get_name(ctx)}")
 
-    server = PeerServer(peers=peers, port=get_port(ctx))
+    server = PeerServer(peers=peers, port=get_port(ctx), ctx=ctx)
     server.start()
 
     def cleanup():
-        print("[hermes-swarm] shutting down")
+        swarm_log(ctx, "shutting down")
         stop_event.set()
         deregister(ctx)
         server.stop()
@@ -175,9 +176,9 @@ def heartbeat(ctx: SetupContext) -> None:
     )
     try:
         with urllib.request.urlopen(req, timeout=5.0):
-            print("[hermes-swarm] heartbeat sent")
+            swarm_log_annoying(ctx, "heartbeat sent")
     except Exception as exc:
-        print(f"[hermes-swarm] heartbeat failed: {exc}")
+        swarm_log(ctx, f"heartbeat failed: {exc}")
 
 
 # Remove this client from the central registry
@@ -192,6 +193,6 @@ def deregister(ctx: SetupContext) -> None:
     )
     try:
         with urllib.request.urlopen(req, timeout=5.0):
-            print("[hermes-swarm] deregistered")
+            swarm_log(ctx, "deregistered")
     except Exception as exc:
-        print(f"[hermes-swarm] deregister failed: {exc}")
+        swarm_log(ctx, f"deregister failed: {exc}")

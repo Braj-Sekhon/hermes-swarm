@@ -3,6 +3,9 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from hermes_sdk import SetupContext
+
+from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 
 BLOCKED_TOOLS = {"execute_remote_tool"}
@@ -13,9 +16,11 @@ class PeerServer:
         self,
         peers: PeerTable,
         port: int,
+        ctx: SetupContext,
     ):
         self.port: int = port
         self.peers: PeerTable = peers
+        self.ctx: SetupContext = ctx
         self.server: ThreadingHTTPServer | None = None
 
     def start(self):
@@ -23,6 +28,9 @@ class PeerServer:
         peer_server = self
 
         class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                swarm_log_annoying(peer_server.ctx, format % args)
+
             def do_GET(self):
                 if self.path == "/peers":
                     peer_server.peers_received(self)
@@ -44,7 +52,7 @@ class PeerServer:
         self.server = ThreadingHTTPServer(("0.0.0.0", self.port), Handler)
         thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         thread.start()
-        print(f"[hermes-swarm] server started on port {self.port}")
+        swarm_log(self.ctx, f"server started on port {self.port}")
 
     def stop(self):
         if self.server:

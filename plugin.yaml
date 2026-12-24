@@ -3,6 +3,14 @@ version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
 
 config_schema:
+  stop_all_logs:
+    type: bool
+    default: false
+    description: No longer prints any logs whatsoever
+  stop_annoying_logs:
+    type: bool
+    default: true
+    description: No longer prints every heartbeat and received request
   auto_update:
     type: bool
     default: true
