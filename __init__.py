@@ -3,7 +3,7 @@ import socket
 import threading
 import urllib.request
 
-from hermes_sdk import Plugin, SetupContext
+from hermes_sdk import Plugin, SetupContext, ToolCall
 
 from .registry import PeerEntry, PeerTable
 from .server import PeerServer
@@ -42,6 +42,16 @@ def get_host_ip(ctx: SetupContext) -> str:
 
 def get_host_url(ctx: SetupContext) -> str:
     return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
+
+
+@plugin.tool
+def list_peers(ctx: ToolCall) -> dict:
+    """List all active Hermes nodes currently connected to the swarm."""
+    return {
+        "peers": [
+            {"name": p.name, "ip": p.ip, "port": p.port} for p in peers.peers.values()
+        ]
+    }
 
 
 # Updates the current peer table with the one from the central node

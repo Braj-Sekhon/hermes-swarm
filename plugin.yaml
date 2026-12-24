@@ -21,3 +21,5 @@ config_schema:
   ip:
     type: string
     description: Override advertised IP (auto-detected if blank)
+provides_tools:
+  - list_peers
