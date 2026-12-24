@@ -84,15 +84,26 @@ def setup(ctx: SetupContext):
 # Also acts as a register for the first time; call this everytime you want to register or send a heartbeat to the central node
 #
 # Does nothing if host
-def heartbeat(ctx: SetupContext):
+def heartbeat(ctx: SetupContext) -> None:
     if is_host(ctx):
         return
     url = f"{get_host_url(ctx)}/heartbeat"
-    urllib.request.urlopen(
+    payload = {
+        "name": get_name(ctx),
+        "ip": get_ip(ctx),
+        "port": get_port(ctx),
+    }
+    req = urllib.request.Request(
         url,
-        PeerEntry(name=get_name(ctx), ip=get_ip(ctx), port=get_port(ctx), last_seen=0),
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
-    print("[hermes-swarm] heartbeat sent")
+    try:
+        with urllib.request.urlopen(req, timeout=5.0):
+            print("[hermes-swarm] heartbeat sent")
+    except Exception as exc:
+        print(f"[hermes-swarm] heartbeat failed: {exc}")
 
 
 # Remove this client from the central registry
