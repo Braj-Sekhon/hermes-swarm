@@ -78,8 +78,8 @@ def setup(ctx: SetupContext):
     # What is the name of this host
     def cleanup():
         print("[hermes-swarm] shutting down")
-        deregister(ctx)
         stop_event.set()
+        deregister(ctx)
         if is_host(ctx) and isinstance(host_server, PeerServer):
             host_server.stop()
 
