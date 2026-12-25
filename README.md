@@ -59,6 +59,9 @@ hermes config set --force plugins.entries.hermes-swarm.settings.host_ip 10.100.0
 hermes config set --force plugins.entries.hermes-swarm.settings.port 9957
 hermes config set --force plugins.entries.hermes-swarm.settings.node_name ""
 hermes config set --force plugins.entries.hermes-swarm.settings.ip ""
+
+# Setup auth
+hermes config set plugins.entries.hermes-swarm.settings.auth_token "YOURTOKENHERE"
 ```
 
 DEFAULT VALUES:
