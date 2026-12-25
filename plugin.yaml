@@ -13,7 +13,7 @@ config_schema:
     description: The port that supergateway runs on
   supergateway_command:
     type: string
-    default: 'npx -y supergateway --stdio "npx -y @modelcontextprotocol/server-filesystem ." --outputTransport streamableHttp --host 127.0.0.1 --port 9958'
+    default: 'npx -y supergateway --stdio "npx -y @modelcontextprotocol/server-filesystem ." --outputTransport streamableHttp'
     description: The command you'd like to run if supergateway is enabled
   stop_all_logs:
     type: bool

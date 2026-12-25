@@ -1,43 +1,16 @@
 import json
-import os
 import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from hermes_sdk import SetupContext
 
+from .helpers import *
 from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 
 BLOCKED_TOOLS = {"execute_remote_tool"}
-
-
-def is_gateway(ctx: SetupContext) -> bool:
-    return (
-        getattr(ctx.services, "process_role", None) == "gateway"
-        or os.environ.get("_HERMES_GATEWAY") == "1"
-        or ("gateway" in sys.argv and "run" in sys.argv)
-    )
-
-
-def is_supergateway_enabled(ctx: SetupContext) -> bool:
-    return bool(ctx.services.settings.get("enable_supergateway", False))
-
-
-def get_supergateway_command(ctx: SetupContext) -> str:
-    return str(ctx.services.settings.get("supergateway_command", ""))
-
-
-def get_supergateway_port(ctx: SetupContext) -> int:
-    return int(ctx.services.settings.get("supergateway_port", 9958))
-
-
-def get_supergateway_url(ctx: SetupContext, ip: str) -> str:
-    if not is_supergateway_enabled(ctx):
-        return ""
-    return f"http://{ip}:{get_supergateway_port(ctx)}/mcp"
 
 
 class PeerServer:
@@ -149,6 +122,7 @@ class PeerServer:
                 ip=data["ip"],
                 port=data["port"],
                 last_seen=time.monotonic(),
+                mcp_url=data.get("mcp_url", ""),
             )
         )
 
@@ -175,6 +149,7 @@ class PeerServer:
                     "ip": p.ip,
                     "port": p.port,
                     "last_seen": p.last_seen,
+                    "mcp_url": p.mcp_url,
                 }
             )
 

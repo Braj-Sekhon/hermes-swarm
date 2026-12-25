@@ -1,6 +1,5 @@
 import json
 import os
-import socket
 import subprocess
 import threading
 import urllib.request
@@ -8,10 +7,11 @@ from typing import Any
 
 from hermes_sdk import Plugin, SetupContext, ToolCall
 
+from .helpers import *
 from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 from .remote_tools import execute_tool
-from .server import PeerServer, is_gateway
+from .server import PeerServer
 
 plugin = Plugin()
 
@@ -60,39 +60,7 @@ def execute_remote_tool(
     return execute_tool(peer, tool_name, args)
 
 
-DEFAULT_PORT = 9957
-DEFAULT_HOST_IP = "10.100.0.1"
-
 peers: PeerTable = PeerTable()
-
-
-def is_host(ctx: SetupContext) -> bool:
-    return bool(ctx.services.settings.get("host", False))
-
-
-def get_name(ctx: SetupContext) -> str:
-    return str(ctx.services.settings.get("node_name") or socket.gethostname())
-
-
-def get_ip(ctx: SetupContext) -> str:
-    val = ctx.services.settings.get("ip")
-    if val:
-        return str(val)
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.connect((get_host_ip(ctx), get_port(ctx)))
-        return str(s.getsockname()[0])
-
-
-def get_port(ctx: SetupContext) -> int:
-    return int(ctx.services.settings.get("port", DEFAULT_PORT))
-
-
-def get_host_ip(ctx: SetupContext) -> str:
-    return str(ctx.services.settings.get("host_ip", DEFAULT_HOST_IP))
-
-
-def get_host_url(ctx: SetupContext) -> str:
-    return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
 
 
 @plugin.tool
@@ -100,7 +68,8 @@ def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {
         "peers": [
-            {"name": p.name, "ip": p.ip, "port": p.port} for p in peers.peers.values()
+            {"name": p.name, "ip": p.ip, "port": p.port, "mcp_url": p.mcp_url}
+            for p in peers.peers.values()
         ]
     }
 
@@ -122,6 +91,7 @@ def pull_peers(ctx: SetupContext) -> None:
                 ip=p["ip"],
                 port=p["port"],
                 last_seen=p["last_seen"],
+                mcp_url=p.get("mcp_url", ""),
             )
         peers.peers = new_peers
     except Exception as exc:
@@ -168,6 +138,7 @@ def heartbeat(ctx: SetupContext) -> None:
         "name": get_name(ctx),
         "ip": get_ip(ctx),
         "port": get_port(ctx),
+        "mcp_url": get_supergateway_url(ctx),
     }
     req = urllib.request.Request(
         url,

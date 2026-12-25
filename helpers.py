@@ -1,0 +1,66 @@
+import os
+import socket
+import sys
+
+from hermes_sdk import SetupContext
+
+DEFAULT_PORT = 9957
+DEFAULT_SUPERGATEWAY_PORT = 9958
+DEFAULT_HOST_IP = "10.100.0.1"
+
+
+def is_host(ctx: SetupContext) -> bool:
+    return bool(ctx.services.settings.get("host", False))
+
+
+def get_name(ctx: SetupContext) -> str:
+    return str(ctx.services.settings.get("node_name") or socket.gethostname())
+
+
+def get_ip(ctx: SetupContext) -> str:
+    val = ctx.services.settings.get("ip")
+    if val:
+        return str(val)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((get_host_ip(ctx), get_port(ctx)))
+        return str(s.getsockname()[0])
+
+
+def get_port(ctx: SetupContext) -> int:
+    return int(ctx.services.settings.get("port", DEFAULT_PORT))
+
+
+def get_host_ip(ctx: SetupContext) -> str:
+    return str(ctx.services.settings.get("host_ip", DEFAULT_HOST_IP))
+
+
+def get_host_url(ctx: SetupContext) -> str:
+    return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
+
+
+def is_gateway(ctx: SetupContext) -> bool:
+    return (
+        getattr(ctx.services, "process_role", None) == "gateway"
+        or os.environ.get("_HERMES_GATEWAY") == "1"
+        or ("gateway" in sys.argv and "run" in sys.argv)
+    )
+
+
+def is_supergateway_enabled(ctx: SetupContext) -> bool:
+    return bool(ctx.services.settings.get("enable_supergateway", False))
+
+
+def get_supergateway_command(ctx: SetupContext) -> str:
+    return str(ctx.services.settings.get("supergateway_command", ""))
+
+
+def get_supergateway_port(ctx: SetupContext) -> int:
+    return int(
+        ctx.services.settings.get("supergateway_port", DEFAULT_SUPERGATEWAY_PORT)
+    )
+
+
+def get_supergateway_url(ctx: SetupContext) -> str:
+    if not is_supergateway_enabled(ctx):
+        return ""
+    return f"http://{get_ip(ctx)}:{get_supergateway_port(ctx)}/mcp"
