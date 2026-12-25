@@ -3,6 +3,14 @@ version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
 
 config_schema:
+  enable_supergateway:
+    type: bool
+    default: false
+    description: Starts a supergateway MCP server
+  supergateway_command:
+    type: string
+    default: 'npx -y supergateway --stdio "npx -y @modelcontextprotocol/server-filesystem ." --outputTransport streamableHttp --host 127.0.0.1 --port 9958'
+    description: The command you'd like to run if supergateway is enabled
   stop_all_logs:
     type: bool
     default: false

@@ -30,6 +30,16 @@ def get_supergateway_command(ctx: SetupContext) -> str:
     return str(ctx.services.settings.get("supergateway_command", ""))
 
 
+def get_supergateway_port(ctx: SetupContext) -> int:
+    return int(ctx.services.settings.get("supergateway_port", 9958))
+
+
+def get_supergateway_url(ctx: SetupContext, ip: str) -> str:
+    if not is_supergateway_enabled(ctx):
+        return ""
+    return f"http://{ip}:{get_supergateway_port(ctx)}/mcp"
+
+
 class PeerServer:
     def __init__(
         self,
@@ -55,6 +65,8 @@ class PeerServer:
         if is_supergateway_enabled(self.ctx):
             cmd = get_supergateway_command(self.ctx).strip()
             if cmd:
+                if "--port" not in cmd:
+                    cmd = f"{cmd} --port {get_supergateway_port(self.ctx)}"
                 self.sg_proc = subprocess.Popen(cmd, shell=True)
 
         class Handler(BaseHTTPRequestHandler):
