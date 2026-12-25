@@ -2,7 +2,9 @@ import json
 import subprocess
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 from hermes_sdk import SetupContext
 
@@ -11,6 +13,9 @@ from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
 
 BLOCKED_TOOLS = {"execute_remote_tool"}
+
+MAX_CHAT_HISTORY = 1000
+MAX_CHAT_LIMIT = 100
 
 
 class PeerServer:
@@ -25,6 +30,9 @@ class PeerServer:
         self.ctx: SetupContext = ctx
         self.server: ThreadingHTTPServer | None = None
         self.sg_proc: subprocess.Popen[bytes] | None = None
+        self.chat_lock = threading.Lock()
+        self.chat_log: list[dict[str, Any]] = []
+        self.chat_next_id = 1
 
     def start(self):
         self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
@@ -53,6 +61,8 @@ class PeerServer:
                     return
                 if self.path == "/peers":
                     peer_server.peers_received(self)
+                elif self.path.split("?")[0] == "/chat":
+                    peer_server.chat_received(self)
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -68,6 +78,8 @@ class PeerServer:
                     peer_server.heartbeat_received(self)
                 elif self.path == "/deregister":
                     peer_server.deregister_received(self)
+                elif self.path == "/chat":
+                    peer_server.chat_post_received(self)
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -145,6 +157,56 @@ class PeerServer:
 
         req.send_response(200)
         req.end_headers()
+
+    def chat_post_received(self, req: BaseHTTPRequestHandler):
+        length = int(req.headers.get("Content-Length") or 0)
+        try:
+            data = json.loads(req.rfile.read(length).decode("utf-8"))
+            sender = str(data["sender"])
+            text = str(data["text"])
+            with self.chat_lock:
+                message = {
+                    "id": self.chat_next_id,
+                    "sender": sender,
+                    "timestamp": time.time(),
+                    "text": text,
+                }
+                self.chat_next_id += 1
+                self.chat_log.append(message)
+                if len(self.chat_log) > MAX_CHAT_HISTORY:
+                    self.chat_log = self.chat_log[-MAX_CHAT_HISTORY:]
+            result = {"ok": True, "message": message}
+        except Exception as exc:
+            result = {"ok": False, "error": str(exc)}
+
+        body = json.dumps(result, default=str).encode("utf-8")
+        req.send_response(200)
+        req.send_header("Content-Type", "application/json")
+        req.send_header("Content-Length", str(len(body)))
+        req.end_headers()
+        req.wfile.write(body)
+
+    def chat_received(self, req: BaseHTTPRequestHandler):
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(req.path).query)
+        try:
+            since_id = int(query.get("since_id", ["0"])[0])
+            limit = int(query.get("limit", [str(MAX_CHAT_LIMIT)])[0])
+        except ValueError:
+            since_id = 0
+            limit = MAX_CHAT_LIMIT
+        limit = max(1, min(limit, MAX_CHAT_LIMIT))
+
+        with self.chat_lock:
+            messages = [m for m in self.chat_log if m["id"] > since_id][-limit:]
+            latest_id = self.chat_log[-1]["id"] if self.chat_log else 0
+        result = {"ok": True, "messages": messages, "latest_id": latest_id}
+
+        body = json.dumps(result, default=str).encode("utf-8")
+        req.send_response(200)
+        req.send_header("Content-Type", "application/json")
+        req.send_header("Content-Length", str(len(body)))
+        req.end_headers()
+        req.wfile.write(body)
 
     def peers_received(self, req: BaseHTTPRequestHandler):
         self.peers.cleanup()

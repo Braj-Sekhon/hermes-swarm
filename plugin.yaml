@@ -52,3 +52,5 @@ config_schema:
 provides_tools:
   - list_peers
   - execute_remote_tool
+  - post_chat
+  - read_chat

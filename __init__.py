@@ -64,6 +64,36 @@ peers: PeerTable = PeerTable()
 
 
 @plugin.tool
+def post_chat(ctx: ToolCall, text: str) -> dict[str, Any]:
+    """Post a message to the global swarm chat room."""
+    url = f"{get_host_url(ctx)}/chat"
+    payload = {"sender": get_name(ctx), "text": text}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **auth_headers()},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@plugin.tool
+def read_chat(ctx: ToolCall, since_id: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Read messages from the global swarm chat room since a given message id."""
+    url = f"{get_host_url(ctx)}/chat?since_id={int(since_id)}&limit={int(limit)}"
+    req = urllib.request.Request(url, headers=auth_headers())
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@plugin.tool
 def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {

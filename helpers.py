@@ -4,7 +4,7 @@ import socket
 import sys
 from http.server import BaseHTTPRequestHandler
 
-from hermes_sdk import SetupContext
+from hermes_sdk import SetupContext, ToolCall
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
@@ -44,11 +44,11 @@ def is_host(ctx: SetupContext) -> bool:
     return bool(ctx.services.settings.get("host", False))
 
 
-def get_name(ctx: SetupContext) -> str:
+def get_name(ctx: SetupContext | ToolCall) -> str:
     return str(ctx.services.settings.get("node_name") or socket.gethostname())
 
 
-def get_ip(ctx: SetupContext) -> str:
+def get_ip(ctx: SetupContext | ToolCall) -> str:
     val = ctx.services.settings.get("ip")
     if val:
         return str(val)
@@ -57,15 +57,15 @@ def get_ip(ctx: SetupContext) -> str:
         return str(s.getsockname()[0])
 
 
-def get_port(ctx: SetupContext) -> int:
+def get_port(ctx: SetupContext | ToolCall) -> int:
     return int(ctx.services.settings.get("port", DEFAULT_PORT))
 
 
-def get_host_ip(ctx: SetupContext) -> str:
+def get_host_ip(ctx: SetupContext | ToolCall) -> str:
     return str(ctx.services.settings.get("host_ip", DEFAULT_HOST_IP))
 
 
-def get_host_url(ctx: SetupContext) -> str:
+def get_host_url(ctx: SetupContext | ToolCall) -> str:
     return f"http://{get_host_ip(ctx)}:{get_port(ctx)}"
 
 
