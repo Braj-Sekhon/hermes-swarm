@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -21,6 +22,14 @@ def is_gateway(ctx: SetupContext) -> bool:
     )
 
 
+def is_supergateway_enabled(ctx: SetupContext) -> bool:
+    return bool(ctx.services.settings.get("enable_supergateway", False))
+
+
+def get_supergateway_command(ctx: SetupContext) -> str:
+    return str(ctx.services.settings.get("supergateway_command", ""))
+
+
 class PeerServer:
     def __init__(
         self,
@@ -32,6 +41,7 @@ class PeerServer:
         self.peers: PeerTable = peers
         self.ctx: SetupContext = ctx
         self.server: ThreadingHTTPServer | None = None
+        self.sg_proc: subprocess.Popen[bytes] | None = None
 
     def start(self):
         self.stop()  # Prevent orphan threads from creation of new threads without cleanup of an old
@@ -41,6 +51,11 @@ class PeerServer:
         if not is_gateway(self.ctx):
             swarm_log(self.ctx, "not the gateway process; server not started")
             return
+
+        if is_supergateway_enabled(self.ctx):
+            cmd = get_supergateway_command(self.ctx).strip()
+            if cmd:
+                self.sg_proc = subprocess.Popen(cmd, shell=True)
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format, *args):
@@ -74,6 +89,9 @@ class PeerServer:
             self.server.shutdown()
             self.server.server_close()
             self.server = None
+        if self.sg_proc and self.sg_proc.poll() is None:
+            self.sg_proc.terminate()
+            self.sg_proc = None
 
     def execute_received(self, req: BaseHTTPRequestHandler):
         length = int(req.headers.get("Content-Length") or 0)

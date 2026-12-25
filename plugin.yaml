@@ -35,3 +35,4 @@ config_schema:
     description: Override advertised IP (auto-detected if blank)
 provides_tools:
   - list_peers
+  - execute_remote_tool
