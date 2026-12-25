@@ -82,7 +82,8 @@ def pull_peers(ctx: SetupContext) -> None:
         return
     url = f"{get_host_url(ctx)}/peers"
     try:
-        res = urllib.request.urlopen(url, timeout=5.0)
+        req = urllib.request.Request(url, headers=auth_headers())
+        res = urllib.request.urlopen(req, timeout=5.0)
         data = json.loads(res.read().decode("utf-8"))
         new_peers = {}
         for p in data["peers"]:
@@ -101,6 +102,7 @@ def pull_peers(ctx: SetupContext) -> None:
 @plugin.setup
 def setup(ctx: SetupContext):
     auto_update(ctx)
+    set_auth_token(get_auth_token(ctx))
     stop_event = threading.Event()
     swarm_log(ctx, "starting up")
     swarm_log(ctx, f"host = {is_host(ctx)}")
@@ -143,7 +145,7 @@ def heartbeat(ctx: SetupContext) -> None:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **auth_headers()},
         method="POST",
     )
     try:
@@ -164,7 +166,7 @@ def deregister(ctx: SetupContext) -> None:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **auth_headers()},
         method="POST",
     )
     try:

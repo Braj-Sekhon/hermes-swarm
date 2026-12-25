@@ -2,6 +2,7 @@ import json
 import urllib.request
 from typing import Any
 
+from .helpers import auth_headers
 from .registry import PeerEntry
 
 
@@ -16,7 +17,7 @@ def execute_tool(
     req = urllib.request.Request(
         url,
         data=data,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **auth_headers()},
         method="POST",
     )
     try:

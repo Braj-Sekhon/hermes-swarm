@@ -16,7 +16,19 @@ def get_auth_token(ctx: SetupContext) -> str:
 
 
 def should_check_auth(ctx: SetupContext) -> bool:
-    return get_auth_token(ctx) == ""
+    return get_auth_token(ctx) != ""
+
+
+_auth_token = ""
+
+
+def set_auth_token(token: str) -> None:
+    global _auth_token
+    _auth_token = token
+
+
+def auth_headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_auth_token}"} if _auth_token else {}
 
 
 def is_authorized_request(ctx: SetupContext, request: BaseHTTPRequestHandler):

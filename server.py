@@ -47,6 +47,10 @@ class PeerServer:
                 swarm_log_annoying(peer_server.ctx, format % args)
 
             def do_GET(self):
+                if not is_authorized_request(peer_server.ctx, self):
+                    self.send_response(401)
+                    self.end_headers()
+                    return
                 if self.path == "/peers":
                     peer_server.peers_received(self)
                 else:
@@ -54,6 +58,10 @@ class PeerServer:
                     self.end_headers()
 
             def do_POST(self):
+                if not is_authorized_request(peer_server.ctx, self):
+                    self.send_response(401)
+                    self.end_headers()
+                    return
                 if self.path == "/execute":
                     peer_server.execute_received(self)
                 elif self.path == "/heartbeat":
