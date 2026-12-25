@@ -1,12 +1,31 @@
+import hmac
 import os
 import socket
 import sys
+from http.server import BaseHTTPRequestHandler
 
 from hermes_sdk import SetupContext
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
 DEFAULT_HOST_IP = "10.100.0.1"
+
+
+def get_auth_token(ctx: SetupContext) -> str:
+    return str(ctx.services.settings.get("auth_token", "")).strip()
+
+
+def should_check_auth(ctx: SetupContext) -> bool:
+    return get_auth_token(ctx) == ""
+
+
+def is_authorized_request(ctx: SetupContext, request: BaseHTTPRequestHandler):
+    if not should_check_auth(ctx):
+        return True
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        return False
+    return hmac.compare_digest(auth[7:], get_auth_token(ctx))
 
 
 def is_host(ctx: SetupContext) -> bool:

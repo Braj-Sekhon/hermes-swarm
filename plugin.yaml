@@ -3,6 +3,10 @@ version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
 
 config_schema:
+  auth_token:
+    type: string
+    default: ""
+    description: Shared bearer token required on all swarm requests (leave blank to disable)
   enable_supergateway:
     type: bool
     default: false
