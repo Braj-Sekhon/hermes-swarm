@@ -31,9 +31,7 @@ def get_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
     val = str(ctx.services.settings.get("supergateway_config", "")).strip()
     if val:
         return Path(val).expanduser().resolve()
-    hermes_home = os.environ.get("HERMES_HOME")
-    base = Path(hermes_home).expanduser() if hermes_home else Path.home() / ".hermes"
-    return (base / "server.json").resolve()
+    return Path(__file__).resolve().parent / "server.json"
 
 
 def get_auth_token(ctx: SetupContext) -> str:
