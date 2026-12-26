@@ -10,6 +10,7 @@ from hermes_sdk import SetupContext, ToolCall
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
+DEFAULT_SUPERGATEWAY_COMMAND = "npx -y supergateway"
 DEFAULT_HOST_IP = "10.100.0.1"
 DEFAULT_SERVER_JSON = {
     "outputTransport": "streamableHttp",
@@ -129,7 +130,9 @@ def is_supergateway_enabled(ctx: SetupContext | ToolCall) -> bool:
 
 
 def get_supergateway_command(ctx: SetupContext | ToolCall) -> str:
-    return str(ctx.services.settings.get("supergateway_command", ""))
+    return str(
+        ctx.services.settings.get("supergateway_command", DEFAULT_SUPERGATEWAY_COMMAND)
+    )
 
 
 def get_supergateway_port(ctx: SetupContext | ToolCall) -> int:
