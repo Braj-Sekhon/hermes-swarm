@@ -60,8 +60,18 @@ class PeerServer:
                     env["SUPERGATEWAY_API_KEY"] = token
                 else:
                     env.pop("SUPERGATEWAY_API_KEY", None)
+                swarm_log(self.ctx, f"supergateway config: {cfg_path}")
+                swarm_log(
+                    self.ctx, f"supergateway api key: {'set' if token else 'none'}"
+                )
+                swarm_log(self.ctx, f"starting supergateway: {cmd}")
                 self.sg_proc = subprocess.Popen(
                     cmd, shell=True, env=env, stdin=subprocess.DEVNULL
+                )
+            else:
+                swarm_log(
+                    self.ctx,
+                    "supergateway enabled but supergateway_command is empty; not started",
                 )
 
         class Handler(BaseHTTPRequestHandler):
