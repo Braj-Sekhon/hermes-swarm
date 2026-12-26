@@ -31,7 +31,6 @@ def get_mcp_servers(ctx: SetupContext | ToolCall) -> list[str]:
             server_urls.append(get_supergateway_url(ctx, name))
         return server_urls
     return []
-    return list(servers.keys()) if isinstance(servers, dict) else []
 
 
 # Creates supergateway config if it doesn't exist and returns the path
