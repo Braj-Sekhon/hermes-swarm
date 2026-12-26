@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -105,6 +106,8 @@ class PeerServer:
                     peer_server.deregister_received(self)
                 elif self.path == "/chat":
                     peer_server.chat_post_received(self)
+                elif self.path == "/prompt":
+                    peer_server.prompt_received(self)
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -147,6 +150,24 @@ class PeerServer:
                     except Exception:
                         pass
                 result = {"ok": True, "result": out}
+        except Exception as exc:
+            result = {"ok": False, "error": str(exc)}
+
+        body = json.dumps(result, default=str).encode("utf-8")
+        req.send_response(200)
+        req.send_header("Content-Type", "application/json")
+        req.send_header("Content-Length", str(len(body)))
+        req.end_headers()
+        req.wfile.write(body)
+
+    def prompt_received(self, req: BaseHTTPRequestHandler):
+        length = int(req.headers.get("Content-Length") or 0)
+        try:
+            data = json.loads(req.rfile.read(length).decode("utf-8"))
+            prompt = str(data["prompt"])
+            # One-shot: start hermes in the background and return immediately
+            proc = subprocess.Popen([shutil.which("hermes") or "hermes", "-z", prompt])
+            result = {"ok": True, "pid": proc.pid}
         except Exception as exc:
             result = {"ok": False, "error": str(exc)}
 

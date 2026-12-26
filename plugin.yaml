@@ -59,3 +59,4 @@ provides_tools:
   - post_chat
   - read_chat
   - call_mcp
+  - prompt_peer

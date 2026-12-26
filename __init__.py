@@ -125,6 +125,30 @@ def call_mcp(
 
 
 @plugin.tool
+def prompt_peer(ctx: ToolCall, peer_name: str, prompt: str) -> dict[str, Any]:
+    """Send a one-shot prompt to another Hermes node (hermes -z). Fire-and-forget: returns as soon as the prompt is started."""
+    peer = peers.peers.get(peer_name)
+    if peer is None:
+        return {
+            "ok": False,
+            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.peers.keys())}",
+        }
+    url = f"http://{peer.ip}:{peer.port}/prompt"
+    payload = {"prompt": prompt}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **auth_headers()},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@plugin.tool
 def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {
