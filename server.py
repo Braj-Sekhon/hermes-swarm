@@ -47,6 +47,7 @@ class PeerServer:
         if is_supergateway_enabled(self.ctx):
             cfg_path = ensure_supergateway_config(self.ctx)
             cmd = get_supergateway_command(self.ctx).strip()
+            swarm_log(self.ctx, f"raw supergateway command: {cmd}")
             if cmd:
                 if "--config" not in cmd:
                     cmd = f'{cmd} --config "{cfg_path}"'
