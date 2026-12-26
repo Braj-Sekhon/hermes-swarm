@@ -17,6 +17,18 @@ DEFAULT_SERVER_JSON = {
 }
 
 
+# Returns a list of the MCP servers exposed on supergateway
+def get_mcp_servers(ctx: SetupContext | ToolCall) -> list[str]:
+    path = ensure_supergateway_config(ctx)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return []
+    servers = data.get("mcpServers")
+    return list(servers.keys()) if isinstance(servers, dict) else []
+
+
+# Creates supergateway config if it doesn't exist and returns the path
 def ensure_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
     path = get_supergateway_config(ctx)
     if not path.exists() or path.read_text(encoding="utf-8").strip() == "":
@@ -27,6 +39,7 @@ def ensure_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
     return path
 
 
+# Returns path to supergateway config
 def get_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
     val = str(ctx.services.settings.get("supergateway_config", "")).strip()
     if val:
@@ -34,10 +47,12 @@ def get_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
     return Path(__file__).resolve().parent / "server.json"
 
 
+# Returns auth token
 def get_auth_token(ctx: SetupContext) -> str:
     return str(ctx.services.settings.get("auth_token", "")).strip()
 
 
+# Returns whether or not an auth token exists
 def should_check_auth(ctx: SetupContext) -> bool:
     return get_auth_token(ctx) != ""
 
@@ -45,6 +60,7 @@ def should_check_auth(ctx: SetupContext) -> bool:
 _auth_token = ""
 
 
+# Sets the global auth token variable so that tool calls can access it
 def set_auth_token(token: str) -> None:
     global _auth_token
     _auth_token = token
@@ -54,6 +70,7 @@ def auth_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {_auth_token}"} if _auth_token else {}
 
 
+# Checks whether or not a given request matches auth token (or allow if no auth token needed)
 def is_authorized_request(ctx: SetupContext, request: BaseHTTPRequestHandler):
     if not should_check_auth(ctx):
         return True
