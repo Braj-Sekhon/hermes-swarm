@@ -25,6 +25,12 @@ def get_mcp_servers(ctx: SetupContext | ToolCall) -> list[str]:
     except json.JSONDecodeError:
         return []
     servers = data.get("mcpServers")
+    if isinstance(servers, dict):
+        server_urls = []
+        for name in list(servers.keys()):
+            server_urls.append(get_supergateway_url(ctx, name))
+        return server_urls
+    return []
     return list(servers.keys()) if isinstance(servers, dict) else []
 
 
@@ -117,21 +123,22 @@ def is_gateway(ctx: SetupContext) -> bool:
     )
 
 
-def is_supergateway_enabled(ctx: SetupContext) -> bool:
+def is_supergateway_enabled(ctx: SetupContext | ToolCall) -> bool:
     return bool(ctx.services.settings.get("enable_supergateway", False))
 
 
-def get_supergateway_command(ctx: SetupContext) -> str:
+def get_supergateway_command(ctx: SetupContext | ToolCall) -> str:
     return str(ctx.services.settings.get("supergateway_command", ""))
 
 
-def get_supergateway_port(ctx: SetupContext) -> int:
+def get_supergateway_port(ctx: SetupContext | ToolCall) -> int:
     return int(
         ctx.services.settings.get("supergateway_port", DEFAULT_SUPERGATEWAY_PORT)
     )
 
 
-def get_supergateway_url(ctx: SetupContext) -> str:
+# Returns the url to an MCP ported through supergateway given the name of the MCP server
+def get_supergateway_url(ctx: SetupContext | ToolCall, mcp_server_name: str) -> str:
     if not is_supergateway_enabled(ctx):
         return ""
-    return f"http://{get_ip(ctx)}:{get_supergateway_port(ctx)}/mcp"
+    return f"http://{get_ip(ctx)}:{get_supergateway_port(ctx)}/{mcp_server_name}/mcp"
