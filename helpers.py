@@ -1,14 +1,39 @@
 import hmac
+import json
 import os
 import socket
 import sys
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 
 from hermes_sdk import SetupContext, ToolCall
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
 DEFAULT_HOST_IP = "10.100.0.1"
+DEFAULT_SERVER_JSON = {
+    "outputTransport": "streamableHttp",
+    "mcpServers": {},
+}
+
+
+def ensure_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
+    path = get_supergateway_config(ctx)
+    if not path.exists() or path.read_text(encoding="utf-8").strip() == "":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(DEFAULT_SERVER_JSON, indent=2) + "\n", encoding="utf-8"
+        )
+    return path
+
+
+def get_supergateway_config(ctx: SetupContext | ToolCall) -> Path:
+    val = str(ctx.services.settings.get("supergateway_config", "")).strip()
+    if val:
+        return Path(val).expanduser().resolve()
+    hermes_home = os.environ.get("HERMES_HOME")
+    base = Path(hermes_home).expanduser() if hermes_home else Path.home() / ".hermes"
+    return (base / "server.json").resolve()
 
 
 def get_auth_token(ctx: SetupContext) -> str:

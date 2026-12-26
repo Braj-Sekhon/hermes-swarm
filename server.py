@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import threading
 import time
@@ -44,11 +45,24 @@ class PeerServer:
             return
 
         if is_supergateway_enabled(self.ctx):
+            cfg_path = ensure_supergateway_config(self.ctx)
             cmd = get_supergateway_command(self.ctx).strip()
             if cmd:
+                if "--config" not in cmd:
+                    cmd = f'{cmd} --config "{cfg_path}"'
                 if "--port" not in cmd:
                     cmd = f"{cmd} --port {get_supergateway_port(self.ctx)}"
-                self.sg_proc = subprocess.Popen(cmd, shell=True)
+                if "--exitWithProcess" not in cmd:
+                    cmd = f"{cmd} --exitWithProcess {os.getpid()}"
+                env = dict(os.environ)
+                token = get_auth_token(self.ctx)
+                if token:
+                    env["SUPERGATEWAY_API_KEY"] = token
+                else:
+                    env.pop("SUPERGATEWAY_API_KEY", None)
+                self.sg_proc = subprocess.Popen(
+                    cmd, shell=True, env=env, stdin=subprocess.DEVNULL
+                )
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format, *args):

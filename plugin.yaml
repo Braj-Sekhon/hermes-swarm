@@ -15,6 +15,10 @@ config_schema:
     type: number
     default: 9958
     description: The port that supergateway runs on
+  supergateway_config:
+    type: string
+    default: ""
+    description: Path to Supergateway server.json config (auto-created if missing)
   supergateway_command:
     type: string
     default: 'npx -y supergateway --stdio "npx -y @modelcontextprotocol/server-filesystem ." --outputTransport streamableHttp'
