@@ -94,6 +94,37 @@ def read_chat(ctx: ToolCall, since_id: int = 0, limit: int = 100) -> dict[str, A
 
 
 @plugin.tool
+def call_mcp(
+    url: str,
+    method: str,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call a peer's MCP URL returned by list_peers (http://...:9958/.../mcp). Use this instead of manage_connections. Auth token is attached automatically. Use method='tools/list' to list tools or method='tools/call' with params={'name': ..., 'arguments': {...}} to run one."""
+    payload: dict[str, Any] = {"jsonrpc": "2.0", "id": 1, "method": method}
+    if params is not None:
+        payload["params"] = params
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            **auth_headers(),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            body = res.read().decode("utf-8")
+        for line in body.splitlines():
+            if line.startswith("data: "):
+                return {"ok": True, "response": json.loads(line[6:])}
+        return {"ok": True, "response": json.loads(body)}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@plugin.tool
 def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {

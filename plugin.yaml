@@ -58,3 +58,4 @@ provides_tools:
   - execute_remote_tool
   - post_chat
   - read_chat
+  - call_mcp
