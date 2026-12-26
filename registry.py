@@ -10,7 +10,7 @@ class PeerEntry:
     ip: str
     port: int
     last_seen: float
-    mcp_url: str
+    mcp_urls: list[str]
 
 
 class PeerTable:

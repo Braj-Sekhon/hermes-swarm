@@ -98,7 +98,7 @@ def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
     return {
         "peers": [
-            {"name": p.name, "ip": p.ip, "port": p.port, "mcp_url": p.mcp_url}
+            {"name": p.name, "ip": p.ip, "port": p.port, "mcp_urls": p.mcp_urls}
             for p in peers.peers.values()
         ]
     }
@@ -122,7 +122,7 @@ def pull_peers(ctx: SetupContext) -> None:
                 ip=p["ip"],
                 port=p["port"],
                 last_seen=p["last_seen"],
-                mcp_url=p.get("mcp_url", ""),
+                mcp_urls=p["mcp_urls"] if isinstance(p.get("mcp_urls"), list) else [],
             )
         peers.peers = new_peers
     except Exception as exc:
@@ -170,7 +170,7 @@ def heartbeat(ctx: SetupContext) -> None:
         "name": get_name(ctx),
         "ip": get_ip(ctx),
         "port": get_port(ctx),
-        "mcp_url": get_supergateway_url(ctx),
+        "mcp_urls": get_mcp_servers(ctx),
     }
     req = urllib.request.Request(
         url,

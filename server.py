@@ -149,6 +149,7 @@ class PeerServer:
     def heartbeat_received(self, req: BaseHTTPRequestHandler):
         length = int(req.headers.get("Content-Length") or 0)
         data = json.loads(req.rfile.read(length).decode("utf-8"))
+        mcp_urls = data.get("mcp_urls")
 
         self.peers.heartbeat(
             PeerEntry(
@@ -156,7 +157,7 @@ class PeerServer:
                 ip=data["ip"],
                 port=data["port"],
                 last_seen=time.monotonic(),
-                mcp_url=data.get("mcp_url", ""),
+                mcp_urls=mcp_urls if isinstance(mcp_urls, list) else [],
             )
         )
 
@@ -233,7 +234,7 @@ class PeerServer:
                     "ip": p.ip,
                     "port": p.port,
                     "last_seen": p.last_seen,
-                    "mcp_url": p.mcp_url,
+                    "mcp_urls": p.mcp_urls,
                 }
             )
 

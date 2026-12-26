@@ -19,6 +19,8 @@ DEFAULT_SERVER_JSON = {
 
 # Returns a list of the MCP servers exposed on supergateway
 def get_mcp_servers(ctx: SetupContext | ToolCall) -> list[str]:
+    if not is_supergateway_enabled(ctx):
+        return []
     path = ensure_supergateway_config(ctx)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
