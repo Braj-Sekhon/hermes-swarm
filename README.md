@@ -1,30 +1,33 @@
-# hermes-swarm
+# Hermes Swarm
 
-Hermes plugin to connect independent hermes nodes as one network, allowing for cross-client communication and remote tool execution
+A plugin for the Hermes harness to connect independent hermes nodes as one network via a central node, allowing for cross-client communication and remote tool execution
 
 > [!WARNING]
-> ONLY RUN THIS ON A TRUSTED NETWORK; THERE IS NO AUTHENTICATION AND ANY CONNECTED HERMES INSTANCE CAN EXECUTE ARBITRARY COMMANDS ON CONNECTED NODES
+> AUTHENTICATION IS TURNED OFF BY DEFAULT! PLEASE CONFIGURE AN AUTH TOKEN TO AUTOMATICALLY TURN ON AUTHENTICATION
+>
+> ONLY RUN THIS ON A TRUSTED NETWORK; ANY CONNECTED HERMES INSTANCE CAN EXECUTE ARBITRARY COMMANDS ON OTHER NODES
 
 ## Why
 
-I built this as a personal tool to orchestrate a swarm of hermes instances across multiple computers
+I built this as a personal tool to orchestrate a swarm of hermes instances across multiple computers as I couldn't find suitable tools that met all my needs.
 
 My main issues were that existing methods had one of the following drawbacks:
 
-- Setup time increased with a factorial factor such as connecting every machine to every other machine
+- Setup time increased with a factorial factor such as connecting every machine to every other machine (the standard way to connect other machines on Hermes)
 - Remote tool execution is not supported
 - Machines don't share their own peers to create a sort of mesh network
 
-Instead, this one uses a centralized node (yes, this is not a mesh network but, hey, it atleast works)
+While this plugin isn't a mesh network, it uses a centralized node (which was far simpler to make), and it works to a point where I am satisfied.
 
 ## Requirements
 
-This plugin requires that all of your machines share a common network
+This plugin requires that all of your machines share a common network or have public IPs.
 
-I personally did this by setting up an oracle server to act as a VPN with wireguard and give my devices an ip under 10.100.0.xxx
-So my machines retain normal functionality but can tap into the swarmnet by going to 10.100.0.xxx
+I personally made them all share a common network by setting up an Oracle server to act as a VPN with wireguard and give my devices an ip under 10.100.0.0/24. So my machines retain normal functionality but can tap into the swarmnet by going to 10.100.0.0/24
 
-This just lets everything kind of act like it was on a LAN, the only drawback being you need some sort of server that has a public IP.
+This just lets everything kind of act like it was on a LAN, the only drawback being you need some sort of server that has a public IP or for all of your machines to be on a literal LAN.
+
+On the other hand, you could configure everything to have public IPs and it'd work just fine.
 
 ## How It Works
 
@@ -48,23 +51,31 @@ USEFUL COMMANDS:
 
 ```
 # Central host node
-hermes config set --force plugins.entries.hermes-swarm.settings.host true
-hermes config set --force plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
-hermes config set --force plugins.entries.hermes-swarm.settings.port 9957
-hermes config set --force plugins.entries.hermes-swarm.settings.ip 10.100.0.1
+hermes config set plugins.entries.hermes-swarm.settings.host true
+hermes config set plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
+hermes config set plugins.entries.hermes-swarm.settings.port 9957
+hermes config set plugins.entries.hermes-swarm.settings.ip 10.100.0.1
 
 # Client node
-hermes config set --force plugins.entries.hermes-swarm.settings.host false
-hermes config set --force plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
-hermes config set --force plugins.entries.hermes-swarm.settings.port 9957
-hermes config set --force plugins.entries.hermes-swarm.settings.node_name ""
-hermes config set --force plugins.entries.hermes-swarm.settings.ip ""
+hermes config set plugins.entries.hermes-swarm.settings.host false
+hermes config set plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
+hermes config set plugins.entries.hermes-swarm.settings.port 9957
+hermes config set plugins.entries.hermes-swarm.settings.node_name ""
+hermes config set plugins.entries.hermes-swarm.settings.ip ""
 
 # Setup auth
 hermes config set plugins.entries.hermes-swarm.settings.auth_token "YOURTOKENHERE"
 ```
 
-DEFAULT VALUES:
+## (OPTIONAL) Supergateway MCP
+
+This plugin has the ability to run a supergateway MCP (default port 9958) alongside the swarm http server. I wanted my machines to be able to have a single http endpoint for MCP that connects all their MCP services to it, and so I found [supergateway](https://github.com/supercorp-ai/supergateway) and built functionality around that.
+
+By default, the config file is named server.json and is stored inside the plugin folder. If it doesn't exist and supergateway is enabled, an empty config will be created.
+
+When agents grab the list of connected nodes, the various supergateway MCP urls will be present in said list. You can ask your agent to utilize the call_mcp tool to talk to the remote MCPs (this is recommended because the presence of an auth token will make supergateway run with that auth token as its API key).
+
+## DEFAULT VALUES:
 
 - host=false
 - host_ip=10.100.0.1
