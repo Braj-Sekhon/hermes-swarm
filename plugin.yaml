@@ -21,7 +21,7 @@ config_schema:
     description: Path to Supergateway server.json config (auto-created if missing)
   supergateway_command:
     type: string
-    default: 'npx -y supergateway --stdio "npx -y @modelcontextprotocol/server-filesystem ." --outputTransport streamableHttp'
+    default: "npx -y supergateway"
     description: The command you'd like to run if supergateway is enabled
   stop_all_logs:
     type: bool
