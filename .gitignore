@@ -224,3 +224,6 @@ __marimo__/
 
 # Supergateway
 server.json
+
+# Swarm logs
+hermes-swarm.log
