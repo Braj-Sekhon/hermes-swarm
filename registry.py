@@ -17,28 +17,36 @@ class PeerEntry:
 class PeerTable:
     def __init__(self, ttl: float = DEFAULT_TTL) -> None:
         self.ttl: float = ttl
-        self.peers: dict[str, PeerEntry] = {}
-        self.lock = threading.Lock()
+        self.__peers: dict[str, PeerEntry] = {}
+        self.__lock = threading.Lock()
 
     # Does not lock the peer table
     def _cleanup_unsafe(self) -> None:
         now = time.monotonic()
-        self.peers = {
+        self.__peers = {
             name: peer
-            for name, peer in self.peers.items()
+            for name, peer in self.__peers.items()
             if peer.last_seen + self.ttl >= now
         }
 
     def cleanup(self) -> None:
-        with self.lock:
+        with self.__lock:
             self._cleanup_unsafe()
 
     def get_peer(self, peer_name: str) -> PeerEntry | None:
-        with self.lock:
-            return self.peers.get(peer_name, None)
+        with self.__lock:
+            return self.__peers.get(peer_name, None)
+
+    def get_peer_keys(self):
+        with self.__lock:
+            return self.__peers.keys()
+
+    def set_peers(self, new_peers: dict[str, PeerEntry]):
+        with self.__lock:
+            self.__peers = new_peers
 
     def list_peers(self):
-        with self.lock:
+        with self.__lock:
             self._cleanup_unsafe()
             return {
                 "peers": [
@@ -48,15 +56,15 @@ class PeerTable:
                         "port": p.port,
                         "mcp_urls": list(p.mcp_urls),
                     }
-                    for p in self.peers.values()
+                    for p in self.__peers.values()
                 ]
             }
 
     def heartbeat(self, peer: PeerEntry) -> None:
-        with self.lock:
+        with self.__lock:
             peer.last_seen = time.monotonic()
-            self.peers[peer.name] = peer
+            self.__peers[peer.name] = peer
 
     def remove(self, name: str):
-        with self.lock:
-            _ = self.peers.pop(name, None)
+        with self.__lock:
+            _ = self.__peers.pop(name, None)

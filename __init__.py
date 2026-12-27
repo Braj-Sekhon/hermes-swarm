@@ -51,11 +51,11 @@ def execute_remote_tool(
     args: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute a tool on another Hermes node in the swarm."""
-    peer = peers.peers.get(peer_name)
+    peer = peers.get_peer(peer_name)
     if peer is None:
         return {
             "ok": False,
-            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.peers.keys())}",
+            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.get_peer_keys())}",
         }
     return execute_tool(peer, tool_name, args)
 
@@ -127,11 +127,11 @@ def call_mcp(
 @plugin.tool
 def prompt_peer(ctx: ToolCall, peer_name: str, prompt: str) -> dict[str, Any]:
     """Send a one-shot prompt to another Hermes node (hermes -z). Fire-and-forget: returns as soon as the prompt is started."""
-    peer = peers.peers.get(peer_name)
+    peer = peers.get_peer(peer_name)
     if peer is None:
         return {
             "ok": False,
-            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.peers.keys())}",
+            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.get_peer_keys())}",
         }
     url = f"http://{peer.ip}:{peer.port}/prompt"
     payload = {"prompt": prompt}
@@ -174,7 +174,7 @@ def pull_peers(ctx: SetupContext) -> None:
                 last_seen=p["last_seen"],
                 mcp_urls=p["mcp_urls"] if isinstance(p.get("mcp_urls"), list) else [],
             )
-        peers.peers = new_peers
+        peers.set_peers(new_peers)
     except Exception as exc:
         swarm_log(ctx, f"pull failed: {exc}")
 
