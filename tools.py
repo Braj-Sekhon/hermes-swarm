@@ -12,6 +12,7 @@ from .remote_tools import execute_tool
 
 # Definitions - The real work of the functions
 def _list_peers():
+    """Return the active peer table as a list of dicts (name, ip, port, mcp_urls)."""
     return peers.list_peers()
 
 
@@ -65,7 +66,12 @@ def _call_mcp(
     method: str,
     params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call a peer's MCP URL returned by list_peers (http://...:9958/.../mcp). Use this instead of manage_connections. Auth token is attached automatically. Use method='tools/list' to list tools or method='tools/call' with params={'name': ..., 'arguments': {...}} to run one."""
+    """Call a peer's MCP URL returned by list_peers (http://...:9958/.../mcp).
+
+    Auth token is attached automatically. Use method='tools/list' to list
+    tools or method='tools/call' with params={'name': ..., 'arguments': {...}}
+    to run one. Handles both plain JSON and SSE ('data: ' line) responses.
+    """
     payload: dict[str, Any] = {"jsonrpc": "2.0", "id": 1, "method": method}
     if params is not None:
         payload["params"] = params
@@ -93,7 +99,11 @@ def _call_mcp(
 def _prompt_peer(
     ctx: ToolCall | CommandContext, peer_name: str, prompt: str, is_goal: bool = False
 ) -> dict[str, Any]:
-    """Send a prompt to another Hermes node (hermes -z). Fire-and-forget: returns as soon as the prompt is started. Set is_goal=True to prepend '/goal -- ' for a persistent multi-turn goal."""
+    """Send a prompt to another Hermes node (hermes -z).
+
+    Fire-and-forget: returns as soon as the prompt is started. Set
+    is_goal=True to prepend '/goal -- ' for a persistent multi-turn goal.
+    """
     peer = peers.get_peer(peer_name)
     if peer is None:
         return {
@@ -120,7 +130,7 @@ def _prompt_peer(
 # Commands - Humans call these
 @plugin.command("list_peers")
 def cmd_list_peers(ctx: CommandContext, args: str) -> str:
-    """Usage: /list_peers"""
+    """List all active Hermes nodes in the swarm. Usage: /list_peers"""
     active = _list_peers()
     if not active:
         return "No active peers."
@@ -129,6 +139,7 @@ def cmd_list_peers(ctx: CommandContext, args: str) -> str:
 
 @plugin.command("execute_remote_tool")
 def cmd_execute_remote_tool(ctx: CommandContext, args: str) -> str:
+    """Run a tool on another node. Usage: /execute_remote_tool <peer> <tool> [json_args]"""
     peer, tool, *rest = args.split(maxsplit=2)
     tool_args = json.loads(rest[0]) if rest else None
     return json.dumps(_execute_remote_tool(peer, tool, tool_args), indent=2)
@@ -136,12 +147,13 @@ def cmd_execute_remote_tool(ctx: CommandContext, args: str) -> str:
 
 @plugin.command("post_chat")
 def cmd_post_chat(ctx: CommandContext, args: str) -> str:
+    """Post a message to the swarm chat. Usage: /post_chat <message>"""
     return json.dumps(_post_chat(ctx, args))
 
 
 @plugin.command("read_chat")
 def cmd_read_chat(ctx: CommandContext, args: str) -> str:
-    """Usage: /read_chat [since_id] [limit]"""
+    """Read swarm chat messages. Usage: /read_chat [since_id] [limit]"""
     parts = args.split()
     since_id = int(parts[0]) if len(parts) > 0 else 0
     limit = int(parts[1]) if len(parts) > 1 else 100
@@ -150,7 +162,7 @@ def cmd_read_chat(ctx: CommandContext, args: str) -> str:
 
 @plugin.command("call_mcp")
 def cmd_call_mcp(ctx: CommandContext, args: str) -> str:
-    """Usage: /call_mcp <url> <method> [json_params]"""
+    """Call a peer's MCP endpoint. Usage: /call_mcp <url> <method> [json_params]"""
     parts = args.split(maxsplit=2)
     if len(parts) < 2:
         return "Usage: /call_mcp <url> <method> [json_params]"
@@ -161,6 +173,7 @@ def cmd_call_mcp(ctx: CommandContext, args: str) -> str:
 
 @plugin.command("prompt_peer")
 def cmd_prompt_peer(ctx: CommandContext, args: str) -> str:
+    """Send a one-shot prompt to another node. Usage: /prompt_peer <peer> <prompt> (prefix '/goal ' for a persistent goal)"""
     peer, prompt = args.split(maxsplit=1)
     is_goal = prompt.startswith("/goal ")
     if is_goal:
@@ -171,6 +184,7 @@ def cmd_prompt_peer(ctx: CommandContext, args: str) -> str:
 # Tools - LLMs call these
 @plugin.tool
 def list_peers():
+    """List all active Hermes nodes currently connected to the swarm."""
     return _list_peers()
 
 
@@ -180,16 +194,19 @@ def execute_remote_tool(
     tool_name: str,
     args: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Execute a tool on another Hermes node in the swarm."""
     return _execute_remote_tool(peer_name, tool_name, args)
 
 
 @plugin.tool
 def post_chat(ctx: ToolCall, text: str) -> dict[str, Any]:
+    """Post a message to the global swarm chat room."""
     return _post_chat(ctx, text)
 
 
 @plugin.tool
 def read_chat(ctx: ToolCall, since_id: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Read messages from the global swarm chat room since a given message id."""
     return _read_chat(ctx, since_id, limit)
 
 

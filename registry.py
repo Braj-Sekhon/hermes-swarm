@@ -41,6 +41,10 @@ class PeerTable:
         with self.__lock:
             return self.__peers.keys()
 
+    def get_peer_values(self):
+        with self.__lock:
+            return self.__peers.values()
+
     def set_peers(self, new_peers: dict[str, PeerEntry]):
         with self.__lock:
             self.__peers = new_peers

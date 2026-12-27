@@ -259,7 +259,7 @@ class PeerServer:
         self.peers.cleanup()
 
         peer_list = []
-        for p in self.peers.peers.values():
+        for p in self.peers.get_peer_values():
             peer_list.append(
                 {
                     "name": p.name,
