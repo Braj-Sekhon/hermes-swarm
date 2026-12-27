@@ -7,14 +7,13 @@ from typing import Any
 
 from hermes_sdk import Plugin, SetupContext, ToolCall
 
-from tools import *
-
 from .helpers import *
 from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, peers
 from .server import PeerServer
 
 plugin = Plugin()
+from .tools import *
 
 
 def auto_update(ctx: SetupContext) -> None:
