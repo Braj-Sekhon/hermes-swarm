@@ -6,8 +6,7 @@ import sys
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
-from hermes_sdk import SetupContext, ToolCall
-from hermes_sdk.services import CommandContext
+from hermes_sdk import CommandContext, SetupContext, ToolCall
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
