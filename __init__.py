@@ -3,20 +3,22 @@ import os
 import subprocess
 import threading
 import urllib.request
-from typing import Any
+from dataclasses import asdict
 
-from hermes_sdk import Plugin, SetupContext, ToolCall
+from hermes_sdk import Plugin, SetupContext
 
 from .helpers import *
 from .log import swarm_log, swarm_log_annoying
-from .registry import PeerEntry, peers
+from .registry import peers
 from .server import PeerServer
+from .session import get_sessions
+from .types import ContextType
 
 plugin = Plugin()
 from .tools import *
 
 
-def auto_update(ctx: SetupContext) -> None:
+def auto_update(ctx: ContextType) -> None:
     auto_update_enabled = ctx.services.settings.get("auto_update", True)
     swarm_log(ctx, f"auto_updated enabled: {auto_update_enabled}")
     if not auto_update_enabled:
@@ -70,22 +72,23 @@ def setup(ctx: SetupContext):
 
     def sync_loop():
         heartbeat(ctx)
-        pull_peers(ctx)
+        peers.pull_peers(ctx)
         while not stop_event.wait(15.0):
             heartbeat(ctx)
-            pull_peers(ctx)
+            peers.pull_peers(ctx)
 
     threading.Thread(target=sync_loop, daemon=True).start()
 
 
 # Also acts as a register for the first time; call this everytime you want to register or send a heartbeat to the central node
-def heartbeat(ctx: SetupContext) -> None:
+def heartbeat(ctx: ContextType) -> None:
     url = f"{get_host_url(ctx)}/heartbeat"
     payload = {
         "name": get_name(ctx),
         "ip": get_ip(ctx),
         "port": get_port(ctx),
         "mcp_urls": get_mcp_servers(ctx),
+        "sessions": [asdict(s) for s in get_sessions()],
     }
     req = urllib.request.Request(
         url,
@@ -103,7 +106,7 @@ def heartbeat(ctx: SetupContext) -> None:
 # Remove this client from the central registry
 #
 # Does nothing if not running as gateway
-def deregister(ctx: SetupContext) -> None:
+def deregister(ctx: ContextType) -> None:
     if not is_gateway(ctx):
         return
     url = f"{get_host_url(ctx)}/deregister"

@@ -8,11 +8,10 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from hermes_sdk import SetupContext
-
 from .helpers import *
 from .log import swarm_log, swarm_log_annoying
 from .registry import PeerEntry, PeerTable
+from .types import ContextType
 
 BLOCKED_TOOLS = {"execute_remote_tool"}
 
@@ -25,11 +24,11 @@ class PeerServer:
         self,
         peers: PeerTable,
         port: int,
-        ctx: SetupContext,
+        ctx: ContextType,
     ):
         self.port: int = port
         self.peers: PeerTable = peers
-        self.ctx: SetupContext = ctx
+        self.ctx: ContextType = ctx
         self.server: ThreadingHTTPServer | None = None
         self.sg_proc: subprocess.Popen[bytes] | None = None
         self.chat_lock = threading.Lock()
@@ -182,6 +181,7 @@ class PeerServer:
         length = int(req.headers.get("Content-Length") or 0)
         data = json.loads(req.rfile.read(length).decode("utf-8"))
         mcp_urls = data.get("mcp_urls")
+        sessions = data.get("sessions")
 
         self.peers.heartbeat(
             PeerEntry(
@@ -190,6 +190,7 @@ class PeerServer:
                 port=data["port"],
                 last_seen=time.monotonic(),
                 mcp_urls=mcp_urls if isinstance(mcp_urls, list) else [],
+                sessions=sessions if isinstance(sessions, list) else [],
             )
         )
 
@@ -267,6 +268,7 @@ class PeerServer:
                     "port": p.port,
                     "last_seen": p.last_seen,
                     "mcp_urls": p.mcp_urls,
+                    "sessions": p.sessions,
                 }
             )
 
