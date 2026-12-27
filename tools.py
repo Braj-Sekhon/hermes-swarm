@@ -2,7 +2,7 @@ import json
 import urllib.request
 from typing import Any
 
-from hermes_sdk import CommandContext
+from hermes_sdk import CommandContext, ToolCall
 
 from . import plugin
 from .helpers import *
