@@ -33,6 +33,10 @@ class PeerTable:
         with self.lock:
             self._cleanup_unsafe()
 
+    def get_peer(self, peer_name: str) -> PeerEntry | None:
+        with self.lock:
+            return self.peers.get(peer_name, None)
+
     def list_peers(self):
         with self.lock:
             self._cleanup_unsafe()
@@ -50,6 +54,7 @@ class PeerTable:
 
     def heartbeat(self, peer: PeerEntry) -> None:
         with self.lock:
+            peer.last_seen = time.monotonic()
             self.peers[peer.name] = peer
 
     def remove(self, name: str):
