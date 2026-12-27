@@ -1,9 +1,11 @@
 import json
+import urllib.request
 from typing import Any
 
 from hermes_sdk import CommandContext
 
 from . import plugin
+from .helpers import *
 from .registry import peers
 from .remote_tools import execute_tool
 
@@ -28,6 +30,93 @@ def _execute_remote_tool(
     return execute_tool(peer, tool_name, args)
 
 
+def _post_chat(ctx: ToolCall | CommandContext, text: str) -> dict[str, Any]:
+    """Post a message to the global swarm chat room."""
+    url = f"{get_host_url(ctx)}/chat"
+    payload = {"sender": get_name(ctx), "text": text}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **auth_headers()},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _read_chat(
+    ctx: ToolCall | CommandContext, since_id: int = 0, limit: int = 100
+) -> dict[str, Any]:
+    """Read messages from the global swarm chat room since a given message id."""
+    url = f"{get_host_url(ctx)}/chat?since_id={int(since_id)}&limit={int(limit)}"
+    req = urllib.request.Request(url, headers=auth_headers())
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _call_mcp(
+    url: str,
+    method: str,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call a peer's MCP URL returned by list_peers (http://...:9958/.../mcp). Use this instead of manage_connections. Auth token is attached automatically. Use method='tools/list' to list tools or method='tools/call' with params={'name': ..., 'arguments': {...}} to run one."""
+    payload: dict[str, Any] = {"jsonrpc": "2.0", "id": 1, "method": method}
+    if params is not None:
+        payload["params"] = params
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            **auth_headers(),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            body = res.read().decode("utf-8")
+        for line in body.splitlines():
+            if line.startswith("data: "):
+                return {"ok": True, "response": json.loads(line[6:])}
+        return {"ok": True, "response": json.loads(body)}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _prompt_peer(
+    ctx: ToolCall | CommandContext, peer_name: str, prompt: str, is_goal: bool = False
+) -> dict[str, Any]:
+    """Send a prompt to another Hermes node (hermes -z). Fire-and-forget: returns as soon as the prompt is started. Set is_goal=True to prepend '/goal -- ' for a persistent multi-turn goal."""
+    peer = peers.get_peer(peer_name)
+    if peer is None:
+        return {
+            "ok": False,
+            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.get_peer_keys())}",
+        }
+    url = f"http://{peer.ip}:{peer.port}/prompt"
+    if is_goal:
+        prompt = "/goal -- " + prompt
+    payload = {"prompt": prompt}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **auth_headers()},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 # Commands - Humans call these
 @plugin.command("list_peers")
 def cmd_list_peers(ctx: CommandContext, args: str) -> str:
@@ -45,6 +134,40 @@ def cmd_execute_remote_tool(ctx: CommandContext, args: str) -> str:
     return json.dumps(_execute_remote_tool(peer, tool, tool_args), indent=2)
 
 
+@plugin.command("post_chat")
+def cmd_post_chat(ctx: CommandContext, args: str) -> str:
+    return json.dumps(_post_chat(ctx, args))
+
+
+@plugin.command("read_chat")
+def cmd_read_chat(ctx: CommandContext, args: str) -> str:
+    """Usage: /read_chat [since_id] [limit]"""
+    parts = args.split()
+    since_id = int(parts[0]) if len(parts) > 0 else 0
+    limit = int(parts[1]) if len(parts) > 1 else 100
+    return json.dumps(_read_chat(ctx, since_id=since_id, limit=limit), indent=2)
+
+
+@plugin.command("call_mcp")
+def cmd_call_mcp(ctx: CommandContext, args: str) -> str:
+    """Usage: /call_mcp <url> <method> [json_params]"""
+    parts = args.split(maxsplit=2)
+    if len(parts) < 2:
+        return "Usage: /call_mcp <url> <method> [json_params]"
+    url, method = parts[0], parts[1]
+    params = json.loads(parts[2]) if len(parts) > 2 else None
+    return json.dumps(_call_mcp(url, method, params), indent=2)
+
+
+@plugin.command("prompt_peer")
+def cmd_prompt_peer(ctx: CommandContext, args: str) -> str:
+    peer, prompt = args.split(maxsplit=1)
+    is_goal = prompt.startswith("/goal ")
+    if is_goal:
+        prompt = prompt.removeprefix("/goal ")
+    return json.dumps(_prompt_peer(ctx, peer, prompt, is_goal), indent=2)
+
+
 # Tools - LLMs call these
 @plugin.tool
 def list_peers():
@@ -58,3 +181,31 @@ def execute_remote_tool(
     args: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     return _execute_remote_tool(peer_name, tool_name, args)
+
+
+@plugin.tool
+def post_chat(ctx: ToolCall, text: str) -> dict[str, Any]:
+    return _post_chat(ctx, text)
+
+
+@plugin.tool
+def read_chat(ctx: ToolCall, since_id: int = 0, limit: int = 100) -> dict[str, Any]:
+    return _read_chat(ctx, since_id, limit)
+
+
+@plugin.tool
+def call_mcp(
+    url: str,
+    method: str,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call a peer's MCP URL returned by list_peers (http://...:9958/.../mcp). Use this instead of manage_connections. Auth token is attached automatically. Use method='tools/list' to list tools or method='tools/call' with params={'name': ..., 'arguments': {...}} to run one."""
+    return _call_mcp(url, method, params)
+
+
+@plugin.tool
+def prompt_peer(
+    ctx: ToolCall, peer_name: str, prompt: str, is_goal: bool = False
+) -> dict[str, Any]:
+    """Send a prompt to another Hermes node (hermes -z). Fire-and-forget: returns as soon as the prompt is started. Set is_goal=True to prepend '/goal -- ' for a persistent multi-turn goal."""
+    return _prompt_peer(ctx, peer_name, prompt, is_goal)
