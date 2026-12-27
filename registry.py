@@ -68,3 +68,6 @@ class PeerTable:
     def remove(self, name: str):
         with self.__lock:
             _ = self.__peers.pop(name, None)
+
+
+peers: PeerTable = PeerTable()

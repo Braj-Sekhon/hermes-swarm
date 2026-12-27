@@ -7,10 +7,11 @@ from typing import Any
 
 from hermes_sdk import Plugin, SetupContext, ToolCall
 
+from tools import *
+
 from .helpers import *
 from .log import swarm_log, swarm_log_annoying
-from .registry import PeerEntry, PeerTable
-from .remote_tools import execute_tool
+from .registry import PeerEntry, peers
 from .server import PeerServer
 
 plugin = Plugin()
@@ -42,25 +43,6 @@ def auto_update(ctx: SetupContext) -> None:
     if out and "Already up to date" not in out:
         swarm_log(ctx, f"updated:\n{out}")
         swarm_log(ctx, "restart hermes to apply the new version")
-
-
-@plugin.tool
-def execute_remote_tool(
-    peer_name: str,
-    tool_name: str,
-    args: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Execute a tool on another Hermes node in the swarm."""
-    peer = peers.get_peer(peer_name)
-    if peer is None:
-        return {
-            "ok": False,
-            "error": f"Unknown peer '{peer_name}'. Active peers: {list(peers.get_peer_keys())}",
-        }
-    return execute_tool(peer, tool_name, args)
-
-
-peers: PeerTable = PeerTable()
 
 
 @plugin.tool
@@ -146,12 +128,6 @@ def prompt_peer(ctx: ToolCall, peer_name: str, prompt: str) -> dict[str, Any]:
             return json.loads(res.read().decode("utf-8"))
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
-
-
-@plugin.tool
-def list_peers(ctx: ToolCall):
-    """List all active Hermes nodes currently connected to the swarm."""
-    return peers.list_peers()
 
 
 # Updates the current peer table with the one from the central node
