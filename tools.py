@@ -184,6 +184,7 @@ def cmd_prompt_peer(ctx: ContextType, args: str) -> str:
 @plugin.command("get_sessions")
 def cmd_get_sessions(ctx: ContextType, args: str) -> str:
     """Retrieve a clean list of sessions that all peers are working on. Usage /get_sessions [peer_name]"""
+    peers.pull_peers(ctx)
     peer_name = args.strip() or None
     if peer_name is not None:
         peer = peers.get_peer(peer_name)
