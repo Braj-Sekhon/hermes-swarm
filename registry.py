@@ -1,8 +1,23 @@
 import threading
 import time
 from dataclasses import dataclass
+from enum import Enum
 
 DEFAULT_TTL = 45
+
+
+class SessionStatus(Enum):
+    RUNNING = "🟢"
+    FAILED = "🔴"
+    STALLED = "⭕"
+    FINISHED = "🔵"
+
+
+@dataclass
+class Session:
+    status: SessionStatus
+    title: str
+    machine_mame: str
 
 
 @dataclass
@@ -12,6 +27,7 @@ class PeerEntry:
     port: int
     last_seen: float
     mcp_urls: list[str]
+    sessions: list[Session]
 
 
 class PeerTable:
@@ -39,11 +55,11 @@ class PeerTable:
 
     def get_peer_keys(self):
         with self.__lock:
-            return self.__peers.keys()
+            return list(self.__peers.keys())
 
     def get_peer_values(self):
         with self.__lock:
-            return self.__peers.values()
+            return list(self.__peers.values())
 
     def set_peers(self, new_peers: dict[str, PeerEntry]):
         with self.__lock:

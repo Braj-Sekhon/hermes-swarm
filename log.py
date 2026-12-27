@@ -1,7 +1,7 @@
 import time
 from pathlib import Path
 
-from hermes_sdk import SetupContext
+from hermes_sdk import CommandContext, SetupContext, ToolCall
 
 LOG_FILE = Path(__file__).resolve().parent / "hermes-swarm.log"
 
@@ -26,11 +26,11 @@ def _log(msg: str) -> None:
         f.write(line)
 
 
-def swarm_log(ctx: SetupContext, msg: str) -> None:
+def swarm_log(ctx: SetupContext | ToolCall | CommandContext, msg: str) -> None:
     if log_all_enabled(ctx):
         _log(msg)
 
 
-def swarm_log_annoying(ctx: SetupContext, msg: str) -> None:
+def swarm_log_annoying(ctx: SetupContext | ToolCall | CommandContext, msg: str) -> None:
     if log_annoying_enabled(ctx):
         _log(msg)

@@ -3,10 +3,14 @@ import json
 import os
 import socket
 import sys
+import urllib.request
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 from hermes_sdk import CommandContext, SetupContext, ToolCall
+
+from .log import *
+from .registry import peers
 
 DEFAULT_PORT = 9957
 DEFAULT_SUPERGATEWAY_PORT = 9958
@@ -16,6 +20,32 @@ DEFAULT_SERVER_JSON = {
     "outputTransport": "streamableHttp",
     "mcpServers": {},
 }
+
+
+# Updates the current peer table with the one from the central node
+#
+# Does nothing if host
+def pull_peers(ctx: SetupContext | ToolCall | CommandContext) -> None:
+    if is_host(ctx):
+        return
+    url = f"{get_host_url(ctx)}/peers"
+    try:
+        req = urllib.request.Request(url, headers=auth_headers())
+        res = urllib.request.urlopen(req, timeout=5.0)
+        data = json.loads(res.read().decode("utf-8"))
+        new_peers = {}
+        for p in data["peers"]:
+            new_peers[p["name"]] = PeerEntry(
+                name=p["name"],
+                ip=p["ip"],
+                port=p["port"],
+                last_seen=p["last_seen"],
+                mcp_urls=p["mcp_urls"] if isinstance(p.get("mcp_urls"), list) else [],
+                sessions=[],
+            )
+        peers.set_peers(new_peers)
+    except Exception as exc:
+        swarm_log(ctx, f"pull failed: {exc}")
 
 
 # Returns a list of the MCP servers exposed on supergateway
@@ -88,7 +118,7 @@ def is_authorized_request(ctx: SetupContext, request: BaseHTTPRequestHandler):
     return hmac.compare_digest(auth[7:], get_auth_token(ctx))
 
 
-def is_host(ctx: SetupContext) -> bool:
+def is_host(ctx: SetupContext | ToolCall | CommandContext) -> bool:
     return bool(ctx.services.settings.get("host", False))
 
 

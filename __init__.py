@@ -44,31 +44,6 @@ def auto_update(ctx: SetupContext) -> None:
         swarm_log(ctx, "restart hermes to apply the new version")
 
 
-# Updates the current peer table with the one from the central node
-#
-# Does nothing if host
-def pull_peers(ctx: SetupContext) -> None:
-    if is_host(ctx):
-        return
-    url = f"{get_host_url(ctx)}/peers"
-    try:
-        req = urllib.request.Request(url, headers=auth_headers())
-        res = urllib.request.urlopen(req, timeout=5.0)
-        data = json.loads(res.read().decode("utf-8"))
-        new_peers = {}
-        for p in data["peers"]:
-            new_peers[p["name"]] = PeerEntry(
-                name=p["name"],
-                ip=p["ip"],
-                port=p["port"],
-                last_seen=p["last_seen"],
-                mcp_urls=p["mcp_urls"] if isinstance(p.get("mcp_urls"), list) else [],
-            )
-        peers.set_peers(new_peers)
-    except Exception as exc:
-        swarm_log(ctx, f"pull failed: {exc}")
-
-
 @plugin.setup
 def setup(ctx: SetupContext):
     auto_update(ctx)

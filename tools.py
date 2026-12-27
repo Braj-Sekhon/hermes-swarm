@@ -11,8 +11,9 @@ from .remote_tools import execute_tool
 
 
 # Definitions - The real work of the functions
-def _list_peers():
+def _list_peers(ctx: ToolCall | CommandContext):
     """Return the active peer table as a list of dicts (name, ip, port, mcp_urls)."""
+    pull_peers(ctx)
     return peers.list_peers()
 
 
@@ -125,6 +126,10 @@ def _prompt_peer(
             return json.loads(res.read().decode("utf-8"))
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
+
+
+def _get_sessions(ctx: ToolCall | CommandContext):
+    active = _list_peers()
 
 
 # Commands - Humans call these
