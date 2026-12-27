@@ -3,38 +3,12 @@ version: 0.1.0
 description: Connect independent hermes nodes to a single central node that maintains a registry of the entire network and allows for cross-client communication and remote tool execution
 
 config_schema:
+  # Authentication
   auth_token:
     type: string
     default: ""
     description: Shared bearer token required on all swarm requests (leave blank to disable)
-  enable_supergateway:
-    type: bool
-    default: false
-    description: Starts a supergateway MCP server
-  supergateway_port:
-    type: number
-    default: 9958
-    description: The port that supergateway runs on
-  supergateway_config:
-    type: string
-    default: ""
-    description: Path to Supergateway server.json config (auto-created if missing)
-  supergateway_command:
-    type: string
-    default: "npx -y supergateway"
-    description: The command you'd like to run if supergateway is enabled
-  stop_all_logs:
-    type: bool
-    default: false
-    description: No longer prints any logs whatsoever
-  stop_annoying_logs:
-    type: bool
-    default: true
-    description: No longer prints every heartbeat and received request
-  auto_update:
-    type: bool
-    default: true
-    description: If true, updates hermes-swarm every time it's ran
+  # Basic Settings
   host:
     type: bool
     default: false
@@ -53,6 +27,36 @@ config_schema:
   ip:
     type: string
     description: Override advertised IP (auto-detected if blank)
+  # QOL
+  stop_all_logs:
+    type: bool
+    default: false
+    description: No longer prints any logs whatsoever
+  stop_annoying_logs:
+    type: bool
+    default: true
+    description: No longer prints every heartbeat and received request
+  auto_update:
+    type: bool
+    default: true
+    description: If true, updates hermes-swarm every time it's ran
+  # Supergateway
+  enable_supergateway:
+    type: bool
+    default: false
+    description: Starts a supergateway MCP server
+  supergateway_port:
+    type: number
+    default: 9958
+    description: The port that supergateway runs on
+  supergateway_config:
+    type: string
+    default: ""
+    description: Path to Supergateway server.json config (auto-created if missing)
+  supergateway_command:
+    type: string
+    default: "npx -y supergateway"
+    description: The command you'd like to run if supergateway is enabled
 provides_tools:
   - list_peers
   - execute_remote_tool

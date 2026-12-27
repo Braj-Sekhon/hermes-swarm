@@ -13,7 +13,7 @@ I built this as a personal tool to orchestrate a swarm of hermes instances acros
 
 My main issues were that existing methods had one of the following drawbacks:
 
-- Setup time increased with a factorial factor such as connecting every machine to every other machine (the standard way to connect other machines on Hermes)
+- Setup time increased with an exponential factor such as connecting every machine to every other machine (the standard way to connect other machines on Hermes)
 - Remote tool execution is not supported
 - Machines don't share their own peers to create a sort of mesh network
 
@@ -40,8 +40,9 @@ On the other hand, you could configure everything to have public IPs and it'd wo
 
 To set this up from this repo, download/clone it into `~/.hermes/plugins/hermes-swarm/` (or `$HERMES_HOME/plugins/hermes-swarm/`) on every machine, then enable it with `hermes plugins enable hermes-swarm` (or add `hermes-swarm` under `plugins.enabled` in `~/.hermes/config.yaml`) and restart Hermes.
 
-1. On the central host node: set `host=true` in the plugin settings and configure `host_ip`, `port`, `node_name`, and `ip` as needed.
-2. On each client node: leave `host=false` and set `host_ip` and `port` to reach the central host over your shared network.
+1. On ALL nodes, setup a shared auth token!
+2. On the central host node: set `host=true` in the plugin settings and configure `host_ip`, `port`, `node_name`, and `ip` as needed.
+3. On each client node: leave `host=false` and set `host_ip` and `port` to reach the central host over your shared network.
 
 ```
 hermes plugins enable hermes-swarm
@@ -50,21 +51,19 @@ hermes plugins enable hermes-swarm
 USEFUL COMMANDS:
 
 ```
+# Setup auth
+hermes config set plugins.entries.hermes-swarm.settings.auth_token "YOURTOKENHERE"
+
 # Central host node
 hermes config set plugins.entries.hermes-swarm.settings.host true
 hermes config set plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
 hermes config set plugins.entries.hermes-swarm.settings.port 9957
-hermes config set plugins.entries.hermes-swarm.settings.ip 10.100.0.1
 
 # Client node
 hermes config set plugins.entries.hermes-swarm.settings.host false
 hermes config set plugins.entries.hermes-swarm.settings.host_ip 10.100.0.1
 hermes config set plugins.entries.hermes-swarm.settings.port 9957
 hermes config set plugins.entries.hermes-swarm.settings.node_name ""
-hermes config set plugins.entries.hermes-swarm.settings.ip ""
-
-# Setup auth
-hermes config set plugins.entries.hermes-swarm.settings.auth_token "YOURTOKENHERE"
 ```
 
 ## (OPTIONAL) Supergateway MCP
@@ -75,10 +74,37 @@ By default, the config file is named server.json and is stored inside the plugin
 
 When agents grab the list of connected nodes, the various supergateway MCP urls will be present in said list. You can ask your agent to utilize the call_mcp tool to talk to the remote MCPs (this is recommended because the presence of an auth token will make supergateway run with that auth token as its API key).
 
+## Avaliable Tools
+- list_peers: Returns the list of connected peers, their names, IPs, and any MCP urls they expose via supergateway
+- execute_remote_tool: Executes a tool on a peer
+- post_chat: Writes a message to the shared chatboard on the net
+- read_chat: Reads messages from the shared chatboard
+- call_mcp: Calls functions on a connected peer's MCP
+- prompt_peer: Sends a one-shot prompt to a connected peer
+
 ## DEFAULT VALUES:
 
-- host=false
-- host_ip=10.100.0.1
-- port=9957
-- node_name="" (calls socket.gethostname() if empty)
-- ip="" (auto-detected, but can override)
+Authentication
+
+- auth_token = "" (AUTH DISABLED IF EMPTY)!
+
+Basic Settings
+
+- host = false
+- host_ip = "10.100.0.1"
+- port = 9957
+- node_name = "" (calls socket.gethostname() if empty)
+- ip = "" (auto-detected, but can override)
+
+QOL
+
+- stop_all_logs = false
+- stop_annoying_logs = true
+- auto_update = true
+
+Supergateway
+
+- enable_supergateway = false
+- supergateway_port = 9958
+- supergateway_config = "" (defaults to server.json inside the plugin directory)
+- supergateway_command = "npx -y supergateway"
