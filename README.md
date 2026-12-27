@@ -13,7 +13,7 @@ I built this as a personal tool to orchestrate a swarm of hermes instances acros
 
 My main issues were that existing methods had one of the following drawbacks:
 
-- Setup time increased with an exponential factor such as connecting every machine to every other machine (the standard way to connect other machines on Hermes)
+- Setup time increased with a non-linear factor such as connecting every machine to every other machine (the standard way to connect other machines on Hermes)
 - Remote tool execution is not supported
 - Machines don't share their own peers to create a sort of mesh network
 
@@ -74,7 +74,8 @@ By default, the config file is named server.json and is stored inside the plugin
 
 When agents grab the list of connected nodes, the various supergateway MCP urls will be present in said list. You can ask your agent to utilize the call_mcp tool to talk to the remote MCPs (this is recommended because the presence of an auth token will make supergateway run with that auth token as its API key).
 
-## Avaliable Tools
+## Available Tools
+
 - list_peers: Returns the list of connected peers, their names, IPs, and any MCP urls they expose via supergateway
 - execute_remote_tool: Executes a tool on a peer
 - post_chat: Writes a message to the shared chatboard on the net
