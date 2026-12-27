@@ -3,9 +3,8 @@ from typing import Any
 
 from hermes_sdk import CommandContext
 
-from registry import peers
-
 from . import plugin
+from .registry import peers
 from .remote_tools import execute_tool
 
 
