@@ -20,13 +20,32 @@ class PeerTable:
         self.peers: dict[str, PeerEntry] = {}
         self.lock = threading.Lock()
 
+    # Does not lock the peer table
+    def _cleanup_unsafe(self) -> None:
+        now = time.monotonic()
+        self.peers = {
+            name: peer
+            for name, peer in self.peers.items()
+            if peer.last_seen + self.ttl >= now
+        }
+
     def cleanup(self) -> None:
         with self.lock:
-            now = time.monotonic()
-            self.peers = {
-                name: peer
-                for name, peer in self.peers.items()
-                if peer.last_seen + self.ttl >= now
+            self._cleanup_unsafe()
+
+    def list_peers(self):
+        with self.lock:
+            self._cleanup_unsafe()
+            return {
+                "peers": [
+                    {
+                        "name": p.name,
+                        "ip": p.ip,
+                        "port": p.port,
+                        "mcp_urls": list(p.mcp_urls),
+                    }
+                    for p in self.peers.values()
+                ]
             }
 
     def heartbeat(self, peer: PeerEntry) -> None:

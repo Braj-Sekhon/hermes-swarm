@@ -151,12 +151,7 @@ def prompt_peer(ctx: ToolCall, peer_name: str, prompt: str) -> dict[str, Any]:
 @plugin.tool
 def list_peers(ctx: ToolCall):
     """List all active Hermes nodes currently connected to the swarm."""
-    return {
-        "peers": [
-            {"name": p.name, "ip": p.ip, "port": p.port, "mcp_urls": p.mcp_urls}
-            for p in peers.peers.values()
-        ]
-    }
+    return peers.list_peers()
 
 
 # Updates the current peer table with the one from the central node
