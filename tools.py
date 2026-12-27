@@ -8,6 +8,7 @@ from . import plugin
 from .helpers import *
 from .registry import peers
 from .remote_tools import execute_tool
+from .session import Session, get_session_status
 from .types import ContextType
 
 
@@ -178,6 +179,34 @@ def cmd_prompt_peer(ctx: ContextType, args: str) -> str:
     if is_goal:
         prompt = prompt.removeprefix("/goal ")
     return json.dumps(_prompt_peer(ctx, peer, prompt, is_goal), indent=2)
+
+
+@plugin.command("get_sessions")
+def cmd_get_sessions(ctx: ContextType, args: str) -> str:
+    """Retrieve a clean list of sessions that all peers are working on. Usage /get_sessions [peer_name]"""
+    peer_name = args.strip() or None
+    if peer_name is not None:
+        peer = peers.get_peer(peer_name)
+        if peer is None:
+            return f"Unknown peer '{peer_name}'. Active peers: {peers.get_peer_keys()}"
+        peer_list = [peer]
+    else:
+        peer_list = peers.get_peer_values()
+
+    lines: list[str] = []
+    for p in peer_list:
+        lines.append(f"\n=== {p.name} ===")
+        if not p.sessions:
+            lines.append("(no sessions)")
+        for s in p.sessions:
+            try:
+                status = get_session_status(Session(**s)).value
+            except Exception:
+                status = "?"
+            title = s.get("title") or "(untitled)"
+            reason = s.get("end_reason") or ""
+            lines.append(f"{status} {title} [{s.get('id')}] {reason}".rstrip())
+    return "\n".join(lines)
 
 
 # Tools - LLMs call these
