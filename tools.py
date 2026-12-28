@@ -23,7 +23,11 @@ def _execute_remote_tool(
     tool_name: str,
     args: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Execute a tool on another Hermes node in the swarm."""
+    """Execute a registered Hermes tool on another node in the swarm (uses the same tool names as your local tools).
+
+    Do NOT pass raw shell commands like 'ls', 'dir', or 'mkdir' as tool_name.
+    To run a shell command on a remote peer, use tool_name="terminal" and args={"command": "df -h"}.
+    """
     peer = peers.get_peer(peer_name)
     if peer is None:
         return {
@@ -257,7 +261,11 @@ def execute_remote_tool(
     tool_name: str,
     args: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Execute a tool on another Hermes node in the swarm."""
+    """Execute a registered Hermes tool on another node in the swarm (uses the same tool names as your local tools).
+
+    Do NOT pass raw shell commands like 'ls', 'dir', or 'mkdir' as tool_name.
+    To run a shell command on a remote peer, use tool_name="terminal" and args={"command": "df -h"}.
+    """
     return _execute_remote_tool(peer_name, tool_name, args)
 
 
