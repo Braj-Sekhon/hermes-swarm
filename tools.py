@@ -128,13 +128,27 @@ def _prompt_peer(
 
 
 # Commands - Humans call these
+def _fmt_error(res: dict[str, Any]) -> str | None:
+    """Return a clean error line if the response is not ok, else None."""
+    if res.get("ok"):
+        return None
+    return f"Error: {res.get('error', 'unknown error')}"
+
+
 @plugin.command("list_peers")
 def cmd_list_peers(ctx: ContextType, args: str) -> str:
     """List all active Hermes nodes in the swarm. Usage: /list_peers"""
     active = _list_peers(ctx)
     if not active["peers"]:
         return "No active peers."
-    return json.dumps(active, indent=2)
+    lines: list[str] = []
+    for p in active["peers"]:
+        lines.append(
+            f"{p['name']}  {p['ip']}:{p['port']}  sessions: {len(p['sessions'])}"
+        )
+        for url in p.get("mcp_urls", []):
+            lines.append(f"    mcp: {url}")
+    return "\n".join(lines)
 
 
 @plugin.command("execute_remote_tool")
@@ -142,13 +156,19 @@ def cmd_execute_remote_tool(ctx: ContextType, args: str) -> str:
     """Run a tool on another node. Usage: /execute_remote_tool <peer> <tool> [json_args]"""
     peer, tool, *rest = args.split(maxsplit=2)
     tool_args = json.loads(rest[0]) if rest else None
-    return json.dumps(_execute_remote_tool(peer, tool, tool_args), indent=2)
+    res = _execute_remote_tool(peer, tool, tool_args)
+    if err := _fmt_error(res):
+        return err
+    return json.dumps(res.get("result"), indent=2)
 
 
 @plugin.command("post_chat")
 def cmd_post_chat(ctx: ContextType, args: str) -> str:
     """Post a message to the swarm chat. Usage: /post_chat <message>"""
-    return json.dumps(_post_chat(ctx, args))
+    res = _post_chat(ctx, args)
+    if err := _fmt_error(res):
+        return err
+    return f"Posted to chat (id {res.get('message', {}).get('id')})."
 
 
 @plugin.command("read_chat")
@@ -157,7 +177,15 @@ def cmd_read_chat(ctx: ContextType, args: str) -> str:
     parts = args.split()
     since_id = int(parts[0]) if len(parts) > 0 else 0
     limit = int(parts[1]) if len(parts) > 1 else 100
-    return json.dumps(_read_chat(ctx, since_id=since_id, limit=limit), indent=2)
+    res = _read_chat(ctx, since_id=since_id, limit=limit)
+    if err := _fmt_error(res):
+        return err
+    messages = res.get("messages", [])
+    if not messages:
+        return "No new messages."
+    lines = [f"[{m['id']}] {m['sender']}: {m['text']}" for m in messages]
+    lines.append(f"-- latest id: {res.get('latest_id')}")
+    return "\n".join(lines)
 
 
 @plugin.command("call_mcp")
@@ -168,7 +196,10 @@ def cmd_call_mcp(ctx: ContextType, args: str) -> str:
         return "Usage: /call_mcp <url> <method> [json_params]"
     url, method = parts[0], parts[1]
     params = json.loads(parts[2]) if len(parts) > 2 else None
-    return json.dumps(_call_mcp(url, method, params), indent=2)
+    res = _call_mcp(url, method, params)
+    if err := _fmt_error(res):
+        return err
+    return json.dumps(res.get("response"), indent=2)
 
 
 @plugin.command("prompt_peer")
@@ -178,7 +209,10 @@ def cmd_prompt_peer(ctx: ContextType, args: str) -> str:
     is_goal = prompt.startswith("/goal ")
     if is_goal:
         prompt = prompt.removeprefix("/goal ")
-    return json.dumps(_prompt_peer(ctx, peer, prompt, is_goal), indent=2)
+    res = _prompt_peer(ctx, peer, prompt, is_goal)
+    if err := _fmt_error(res):
+        return err
+    return f"Prompt sent to {peer} (pid {res.get('pid')})."
 
 
 @plugin.command("get_sessions")
